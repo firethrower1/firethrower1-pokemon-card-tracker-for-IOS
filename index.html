@@ -583,7 +583,12 @@ function loadJapan() {
 async function versions(ref) {
   const lang = langOf(ref);
   if (lang !== "ja") { // European cards share the English card's price
-    const card = await json(`${API.replace(/en$/, ASIA.includes(lang) ? lang : "en")}/cards/${encodeURIComponent(rawId(ref))}`);
+    let from = "en";
+    if (ASIA.includes(lang)) { // the Japanese card's price is used as a guide, if there is one
+      await loadJapan(); from = "ja";
+      if (lang === "zh-cn" || !japanById.has("ja:" + rawId(ref))) return [{ id: "std", label: "Standard", eur: null, usd: null }];
+    }
+    const card = await json(`${API.replace(/en$/, from)}/cards/${encodeURIComponent(rawId(ref))}`);
     return Object.assign(finishes(card), { dex: card.dexId?.[0] ?? null });
   }
   await loadJapan(); const c = japanById.get(ref), plainOne = [{ id: "std", label: "Standard", eur: null, usd: c?.usd ?? null }];
@@ -636,7 +641,7 @@ async function bookOf(lang) {
   return (books[lang] = a.cards.map(([n, num, local, en, picture]) => {
     const [set, title, total] = a.sets[n];
     return { id: `${lang}:${set}-${num}`, localId: num, num: total && /^\d+$/.test(num) ? `${num}/${String(total).padStart(3, "0")}` : num, name: en || local, alt: en && en !== local ? local : "", image: "",
-      pic: typeof picture === "number" ? (picture ? sealedImg(picture) : "") : `https://assets.tcgdex.net/${picture}/low.webp`, own: true, twin: japanById.get(`ja:${set}-${num}`),
+      pic: typeof picture === "number" ? (picture ? sealedImg(picture) : "") : `https://assets.tcgdex.net/${picture}/low.webp`, own: true, twin: lang === "zh-cn" ? undefined : japanById.get(`ja:${set}-${num}`),
       set: { id: set.toLowerCase(), name: `${title} (${label})`, cardCount: { official: total } }, key: numKey(num), text: plain(`${local} ${en} ${title} ${set} ${label}`) };
   }));
 }
@@ -736,7 +741,7 @@ function numText(c) {
   if (c.num) return c.num;
   const total = c.set.cardCount?.official, [, letters, digits] = c.localId.match(/^([A-Z]*)(\d+)$/) || [];
   if (!total || !digits || /promo/i.test(c.set.name)) return c.localId; // promo cards have no "/total" printed on them
-  return `${c.localId}/${letters}${String(total).padStart(letters ? 0 : digits.length, "0")}`;
+  return `${c.localId}/${letters}${String(total).padStart(letters ? 0 : digits.length > 3 ? 2 : digits.length, "0")}`;
 }
 const more = (list, n) => !list.length ? `<p class="empty">Nothing matches that. Check the number, or add it by hand below.</p>`
   : list.length > n ? `<p class="soft" style="padding:14px 0">Showing ${n} of ${list.length}. Add the number or set name to narrow it down.</p>` : "";
@@ -883,7 +888,7 @@ function render() {
     : `<div class="empty"><h2>No cards yet</h2><p class="soft" style="margin-top:6px">Grab a card and type in the number from the bottom corner.</p><button class="btn main" data-tab="add">Add a card</button></div>`;
   if (tab === "me") {
     header("Settings");
-    el.innerHTML = `<div class="panel"><h2>Prices</h2><p class="soft" style="margin-top:4px">Everything uses its ungraded market value. Cards come from Cardmarket. Sealed prices are US prices changed into pounds, so UK shops can differ.</p><button class="btn" id="refresh">Update prices now</button></div>`
+    el.innerHTML = `<div class="panel"><h2>Prices</h2><p class="soft" style="margin-top:4px">Everything uses its ungraded market value. Cards come from Cardmarket. Sealed prices are US prices changed into pounds, so UK shops can differ.</p><p class="soft" style="margin-top:8px">Card lists from TCGdex, TCGCSV, PTCG-database and <a href="https://bulbapedia.bulbagarden.net" target="_blank" rel="noopener" style="color:inherit">Bulbapedia</a> (CC BY-NC-SA). New sets are added automatically.</p><button class="btn" id="refresh">Update prices now</button></div>`
       + (ONLINE && session.uid ? `<div class="panel">${face(session.name, session.uid, me.profile?.pic, "huge")}<h2 style="text-align:center">${esc(session.name)}</h2>
         <label class="btn" style="cursor:pointer">${me.profile?.pic ? "Change profile picture" : "Add a profile picture"}<input type="file" id="photo" accept="image/*" hidden></label>
         ${me.profile?.pic ? `<button class="btn" id="no-photo">Remove picture</button>` : ""}<p class="soft" style="margin-top:8px">People in your groups can see it.</p>
@@ -1034,16 +1039,18 @@ document.addEventListener("pointermove", (e) => { if (painting) paintAt(e.client
 for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, () => { if (painting) { painting = false; render(); } });
 
 function solveCube(btn) {
-  const n = cube.n, s = nowCube().slice(); btn.disabled = true; btn.textContent = "Working it out…";
+  const n = cube.n; let s = nowCube().slice(); btn.disabled = true; btn.textContent = "Working it out…";
   const done = (r) => {
     if (tab !== "paint" || cube.n !== n) return;
+    if (r.turned) { s = r.s; cube.s[n] = s.slice(); }
     render();
     if (r.error) { show(`<h2>That cube doesn't work</h2><p style="margin-top:6px">${esc(r.error)}</p>${closeBtn("OK")}`); return; }
     if (!r.moves.length) return toast("It's already solved");
     cube.base = s; cube.moves = r.moves; cube.states = [s]; for (const m of r.moves) cube.states.push(Cube.turn(n, cube.states.at(-1), m));
     cube.spinX = cube.spinY = 0; $("#tab-frames").innerHTML = ""; go("frames"); setFrame(0);
+    if (r.turned) { const names = r.turned.map((f) => SIDES[f].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1"); show(`<h2>Fixed it for you</h2><p style="margin-top:6px">The ${names} ${r.turned.length > 1 ? "sides were" : "side was"} painted turned round, so the app turned ${r.turned.length > 1 ? "them" : "it"} the right way. Check the picture matches your cube before you start.</p>${closeBtn("OK")}`); }
   };
-  const here = () => setTimeout(() => { try { done({ moves: Cube.solve(n, s) }); } catch (x) { done({ error: x instanceof Cube.CubeError ? x.message : "Something went wrong while solving. Try again." }); } }, 50);
+  const here = () => setTimeout(() => { try { done(Cube.solveAny(n, s)); } catch (x) { done({ error: x instanceof Cube.CubeError ? x.message : "Something went wrong while solving. Try again." }); } }, 50);
   try {
     const w = new Worker("cube.js"); w.onmessage = (e) => { w.terminate(); done(e.data); }; w.onerror = (e) => { e.preventDefault(); w.terminate(); here(); };
     w.postMessage({ n, s });

@@ -40,6 +40,7 @@ const Cube = (() => {
 
   /* ---------- turning colours into pieces ---------- */
   class CubeError extends Error {}
+  const PLACE = ["top", "right", "front", "bottom", "left", "back"], NAMES = ["white", "red", "green", "yellow", "orange", "blue"];
   const CORNERS = "URF UFL ULB UBR DFR DLF DBL DRB".split(" "), EDGES = "UR UF UL UB DR DF DL DB FR FL BL BR".split(" ");
   const F = "URFDLB";
   // Sticker numbers for each corner and middle edge spot, in the letter order above
@@ -58,8 +59,8 @@ const Cube = (() => {
   function readPieces(list, s, ids, word) {
     const p = [], o = [];
     for (const spot of list) {
-      const hit = ids.get(spot.map((i) => s[i]).join());
-      if (!hit) throw new CubeError(`One ${word} has colours that can't be together. Check the ${word}s.`);
+      const hit = ids.get(spot.map((i) => s[i]).join()), where = spot.map((i) => PLACE[Math.floor(i / (s.length / 6))]).join(", ").replace(/, ([^,]*)$/, " and $1");
+      if (!hit) throw new CubeError(`Look at the ${word} where the ${where} meet. It has ${spot.map((i) => NAMES[s[i]]).join(", ").replace(/, ([^,]*)$/, " and $1")}, which can't be together. One of those sides may be painted wrong or turned round.`);
       if (p.includes(hit[0])) throw new CubeError(`Two ${word}s have the same colours. Check the ${word}s.`);
       p.push(hit[0]); o.push(hit[1]);
     }
@@ -295,6 +296,26 @@ const Cube = (() => {
     }
     return out.length < moves.length ? tidy(n, out) : out;
   }
+  // Painting a side while holding it the wrong way up is an easy mistake. This tries every way of turning the sides, and if exactly
+  // one of them is a real cube, returns it with the sides that were turned. Otherwise it returns null.
+  function untwist(n, s) {
+    if (n % 2 === 0 || s.some((c) => c == null)) return null;
+    const size = n * n, faces = Array.from({ length: 6 }, (_, f) => {
+      const ways = [s.slice(f * size, (f + 1) * size)];
+      for (let k = 1; k < 4; k++) ways.push(ways[k - 1].map((_, i) => ways[k - 1][(n - 1 - (i % n)) * n + Math.floor(i / n)]));
+      return ways.filter((w, k) => ways.findIndex((v) => v.join() === w.join()) === k);
+    });
+    let found = null;
+    const seek = (f, picked) => {
+      if (f < 6) return faces[f].every((w, k) => seek(f + 1, [...picked, k]));
+      const whole = picked.flatMap((k, i) => faces[i][k]);
+      try { const t = readThree(n, whole); if (parity(t.cp) !== parity(t.ep)) return true; } catch { return true; }
+      if (found) { found = null; return false; } // more than one answer, so don't guess
+      found = { s: whole, turned: picked.flatMap((k, i) => (k ? [i] : [])) }; return true;
+    };
+    seek(0, []);
+    return found?.turned.length ? found : null;
+  }
   function solve(n, s) {
     if (s.some((c) => c == null)) throw new CubeError("Some squares still need a colour.");
     const names = ["white", "red", "green", "yellow", "orange", "blue"];
@@ -323,9 +344,16 @@ const Cube = (() => {
     const layer = depth === 1 ? `${side} side` : l === (n - 1) / 2 ? `middle layer, next to the ${side},` : `second layer from the ${side}`;
     return { code: (depth > 1 ? depth : "") + face + ["", "", "2", "'"][q], text: `Turn the ${layer} ${q === 2 ? "halfway round" : q === 1 ? "clockwise" : "anticlockwise"}`, hint: q === 2 ? "" : `As if you were looking straight at the ${side} side` };
   }
-  return { geo, turn, run, solved, isSolved, solve, scramble, name, tidy, CubeError };
+  // Solves it as painted, or with sides turned the right way round if that's what was wrong
+  function solveAny(n, s) {
+    try { return { moves: solve(n, s) }; } catch (x) {
+      const fix = x instanceof CubeError && untwist(n, s); if (!fix) throw x;
+      return { moves: solve(n, fix.s), ...fix };
+    }
+  }
+  return { geo, turn, run, solved, isSolved, solve, solveAny, untwist, scramble, name, tidy, CubeError };
 })();
 if (typeof module !== "undefined") module.exports = Cube;
 else if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
-  self.onmessage = (e) => { try { self.postMessage({ moves: Cube.solve(e.data.n, e.data.s) }); } catch (x) { self.postMessage({ error: x instanceof Cube.CubeError ? x.message : "Something went wrong while solving. Try again.", raw: String(x.stack) }); } };
+  self.onmessage = (e) => { try { self.postMessage(Cube.solveAny(e.data.n, e.data.s)); } catch (x) { self.postMessage({ error: x instanceof Cube.CubeError ? x.message : "Something went wrong while solving. Try again.", raw: String(x.stack) }); } };
 }

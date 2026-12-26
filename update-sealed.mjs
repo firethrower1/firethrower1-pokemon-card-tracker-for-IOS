@@ -124,17 +124,42 @@ for (const [lang, sources] of Object.entries({ fr: ["fr"], de: ["de"], es: ["es"
 // Asian cards follow the Japanese sets, or have sets of their own
 const japanCard = new Map(jpCards.filter((c) => c[5]).map((c) => [c[5], c]));
 const japanSet = new Map(jpSets.map(([name, code]) => [code.toUpperCase(), name]));
-const asia = {};
+const asia = {}, jpByCode = new Map([...japanCard.keys()].map((id) => id.slice(0, id.lastIndexOf("-"))).map((set) => [set.toUpperCase(), set]));
+const norm = (set) => { const s = set.replace(/\s+/g, ""); return jpByCode.get(s.toUpperCase()) || jpByCode.get(s.toUpperCase().replace(/F$/, "")) || s; };
+const jpId = new Map([...japanCard.keys()].map((id) => [id.slice(0, id.lastIndexOf("-")) + "|" + plainNum(id.slice(id.lastIndexOf("-") + 1)), id]));
+const twinOf = (set, num) => japanCard.get(jpId.get(set + "|" + plainNum(num)));
+const plainName = (n) => n.replace(/\s*[([].*$/, "").trim();
+const { readFile } = await import("node:fs/promises");
+const extra = JSON.parse(await readFile(new URL("./asia-extra.json", import.meta.url), "utf8")); // made by update-asia.mjs
+
+// English names for Pokemon that have no Japanese twin, worked out from their Pokedex number
+const byDex = new Map();
+for (const lang of ["ko", "zh-tw"]) for (const [n, num, , dex] of extra[lang].cards) if (dex) {
+  const t = twinOf(norm(extra[lang].sets[n][0]), num), name = t && plainName(t[2]); if (!name || /\b(ex|GX|V|VMAX|VSTAR|EX|BREAK|LV\.X)$|&| /.test(name) && !/^(Mr\.|Mime|Type:|Tapu|Iron|Great|Scream|Brute|Flutter|Slither|Sandy|Roaring|Walking|Gouging|Raging)/.test(name)) continue;
+  const c = byDex.get(dex) || byDex.set(dex, new Map()).get(dex); c.set(name, (c.get(name) || 0) + 1);
+}
+const dexName = (dex) => { const c = byDex.get(dex); return c ? [...c].sort((a, b) => b[1] - a[1])[0][0] : ""; };
+
 for (const lang of ["ko", "zh-tw", "zh-cn", "th", "id"]) {
-  const list = (await dexList(lang, "cards")).filter((c) => !pocket(setOf(c))), info = new Map((await dexList(lang, "sets")).map((s) => [s.id, s]));
-  const learned = new Map(); // the same name on another card tells us its English name
-  for (const c of list) if (japanCard.has(c.id)) learned.set(c.name, japanCard.get(c.id)[2].replace(/\s*[([].*$/, ""));
-  const sets = [], at = new Map(), cards = [];
-  const shared = new Set(list.filter((c) => japanCard.has(c.id)).map(setOf)); // the same code can mean a different set, so only trust it if the cards match too
-  for (const c of list) {
-    const id = setOf(c); if (!at.has(id)) { at.set(id, sets.length); sets.push([id, (shared.has(id) && japanSet.get(id.toUpperCase())) || info.get(id)?.name || id, info.get(id)?.cardCount?.official || 0]); }
+  const sets = [], at = new Map(), cards = [], seen = new Set(), learned = new Map(), rows = [];
+  // rows: [set code, set name, total, number, name, English name, picture address]
+  if (extra[lang]) for (const [n, num, name, dex] of extra[lang].cards) { const [code, title, total] = extra[lang].sets[n]; rows.push([norm(code), title, total, num.replace(/^(\d+)\/.*$/, "$1"), name, "", 0, dex]); }
+  if (lang === "zh-cn") for (const s of Object.values(extra.simplified).flat()) for (const [num, name, total] of s.cards) rows.push([s.code.replace(/\s+/g, ""), s.title, total, num, name, name, 0, 0]);
+  if (lang !== "zh-cn") { // the other database's "Simplified Chinese" cards are really Traditional ones, so they are left out
+    const info = new Map((await dexList(lang, "sets")).map((s) => [s.id, s]));
+    for (const c of await dexList(lang, "cards")) if (!pocket(setOf(c))) rows.push([norm(setOf(c)), info.get(setOf(c))?.name || setOf(c), info.get(setOf(c))?.cardCount?.official || 0, c.localId, c.name, "", c.image?.replace("https://assets.tcgdex.net/", "") || 0, 0]);
+  }
+  for (const r of rows) { const t = twinOf(r[0], r[3]); if (t) learned.set(r[4], plainName(t[2])); }
+  const shared = new Set(rows.filter((r) => twinOf(r[0], r[3])).map((r) => r[0])); // the same code can mean a different set, so only trust it if the cards match too
+  for (const [code, title, total, num, name, en, picture, dex] of rows) {
+    const twin = lang === "zh-cn" ? null : twinOf(code, num), key = code + "|" + plainNum(num); if (seen.has(key)) continue; seen.add(key);
+    const group = code + "|" + total;
+    if (!at.has(group)) { at.set(group, sets.length); sets.push([code, (shared.has(code) && japanSet.get(code.toUpperCase())) || title, total]); }
+    const ending = (name.match(/ ?-?(VMAX|VSTAR|V|GX|EX|ex)$/) || [])[1];
+    const english = en || twin?.[2] || learned.get(name) || (dexName(dex) && dexName(dex) + (ending ? " " + ending : ""));
     // [set, number, name, English name (or ""), picture: a product number, or an address (or 0)]
-    cards.push([at.get(id), c.localId, c.name, japanCard.get(c.id)?.[2] || learned.get(c.name) || "", japanCard.get(c.id)?.[3] || c.image?.replace("https://assets.tcgdex.net/", "") || 0]);
+    // Cards with a Japanese twin use its exact number, so the app can find its price
+    cards.push([at.get(group), twin ? twin[5].slice(twin[5].lastIndexOf("-") + 1) : num, name, english === name ? "" : english, twin?.[3] || picture]);
   }
   asia[lang] = { sets, cards };
 }

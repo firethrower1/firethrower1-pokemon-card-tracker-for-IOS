@@ -88,7 +88,8 @@ label>select,label>input{margin-top:4px;font-weight:400}
 .bar h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:#ffffffa8;font-weight:700}
 .chat{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:12px 0;border-bottom:1px solid var(--line)}
-.chat>div:not(.face){flex:1;min-width:0}
+.chat .who{display:flex;gap:12px;align-items:center;text-align:left;flex:1;min-width:0;min-height:48px}
+.chat .who>div:not(.face),.chat>div:not(.face){flex:1;min-width:0}
 .chat b,.chat .soft{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chat>span:last-child{flex:none;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .face{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px;color:#17203a}
@@ -179,6 +180,7 @@ dialog::backdrop{background:#0b1022a6}
   <section id="tab-frames" hidden></section>
   <section id="tab-groups" hidden></section>
   <section id="tab-group" hidden></section>
+  <section id="tab-person" hidden></section>
   <section id="tab-invites" hidden></section>
   <section id="tab-add" hidden>
     <div class="seg">
@@ -259,7 +261,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const local = read("dex-local", { rates: { EUR: 1.19, USD: 1.28 }, ratesAt: 0, prices: {} });
 let session = ONLINE ? read("dex-session", {}) : { uid: "solo", name: "You" };
 let me, chats;
-function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); chats = read("dex-chats-" + session.uid, {}); }
+function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); me.wish ??= {}; chats = read("dex-chats-" + session.uid, {}); }
 loadUser();
 function save() {
   if (!session.uid) return;
@@ -268,6 +270,11 @@ function save() {
 }
 function touch(rec) { rec.updated = Date.now(); save(); render(); queueSync(); }
 const myCards = () => Object.values(me.cards).filter((i) => !i.deleted);
+const myWish = () => Object.values(me.wish).filter((i) => !i.deleted);
+const owned = (i) => myCards().some((c) => c.kind === i.kind && c.ref === i.ref);
+const wished = (i) => myWish().find((w) => w.kind === i.kind && w.ref === i.ref);
+// Cards you have come off your wishlist
+function tidyWish() { let n = 0; for (const w of myWish()) if (owned(w)) { w.deleted = true; w.updated = Date.now(); n++; } return n; }
 const myGroups = () => Object.values(me.groups).filter((g) => !g.left);
 
 /* Everything in a group, as a flat list. Your own cards always come from this device. */
@@ -278,7 +285,8 @@ function groupCards(gid) {
   return out;
 }
 const groupPeople = (gid) => Object.entries({ [session.uid]: { name: session.name, joined: 0 }, ...chats[gid]?.members })
-  .map(([id, m]) => ({ id, name: String(m.name), joined: m.joined, pic: id === session.uid ? me.profile?.pic : m.pic }));
+  .map(([id, m]) => ({ id, name: String(m.name), joined: m.joined, pic: id === session.uid ? me.profile?.pic : m.pic,
+    wish: (id === session.uid ? myWish() : Object.values(m.wish || {}).filter((i) => typeof i?.name === "string")).map((i) => ({ ...i, by: id })) }));
 const groupName = (gid) => chats[gid]?.name || me.groups[gid]?.name || "Group";
 
 /* ---------- prices ---------- */
@@ -342,7 +350,7 @@ async function refreshPrices(force) {
   }
   let failed = 0;
   // Everyone's cards are refreshed here, so a group total stays right even if someone hasn't opened the app for weeks.
-  const all = [...myCards(), ...myGroups().flatMap((g) => groupCards(g.id))].filter((i) => !i.byHand);
+  const all = [...myCards(), ...myWish(), ...myGroups().flatMap((g) => [...groupCards(g.id), ...groupPeople(g.id).flatMap((p) => p.wish)])].filter((i) => !i.byHand);
   const stale = (i) => force || Math.max(i.priced || 0, local.prices[i.ref + "|" + i.vid]?.at || 0) < old;
   const sealed = new Map((window.SEALED?.items || []).map((s) => [String(s[0]), s[4]]));
   const sealedAt = Date.parse(window.SEALED?.updated) || 0;
@@ -358,7 +366,7 @@ async function refreshPrices(force) {
       } catch { failed++; }
     }
   }));
-  for (const i of myCards()) {
+  for (const i of [...myCards(), ...myWish()]) {
     const p = local.prices[i.ref + "|" + i.vid];
     if (p && p.at > (i.priced || 0)) Object.assign(i, { eur: p.eur, usd: p.usd, priced: p.at });
   }
@@ -408,6 +416,8 @@ const wire = (i, gid) => { const { deleted, updated, posts, ...rest } = i; retur
 function mergeMine(remote) {
   for (const [id, r] of Object.entries(remote?.cards || {})) if (r?.updated && !(me.cards[id]?.updated >= r.updated)) me.cards[id] = r;
   for (const [id, r] of Object.entries(remote?.groups || {})) if (r?.updated && !(me.groups[id]?.updated >= r.updated)) me.groups[id] = r;
+  for (const [id, r] of Object.entries(remote?.wish || {})) if (r?.updated && !(me.wish[id]?.updated >= r.updated)) me.wish[id] = r;
+  tidyWish();
   me.shops = remote?.shops || {};
   if (remote?.profile?.updated > (me.profile?.updated || 0)) me.profile = remote.profile;
 }
@@ -423,7 +433,7 @@ function sync() {
       mergeMine(remote);
       me.invites = (await db("invites/" + uid0)) || {};
       const patch = {};
-      for (const box of ["cards", "groups"]) for (const [id, r] of Object.entries(me[box])) {
+      for (const box of ["cards", "groups", "wish"]) for (const [id, r] of Object.entries(me[box])) {
         const o = remote[box]?.[id];
         if (!o || r.updated > o.updated || (r.priced || 0) > (o.priced || 0)) patch[`${box}/${id}`] = r;
       }
@@ -461,7 +471,9 @@ async function syncGroup(gid, uid0) {
   for (const i of myCards()) { const o = theirs[i.id]; if (!o || JSON.stringify(sorted(wire(i, gid))) !== JSON.stringify(sorted(o))) patch[`cards/${uid0}/${i.id}`] = wire(i, gid); }
   for (const id of Object.keys(theirs)) if (!me.cards[id] || me.cards[id].deleted) patch[`cards/${uid0}/${id}`] = null;
   const seat = chats[gid].members[uid0], myPic = me.profile?.pic || null;
-  if ((seat.pic || null) !== myPic) patch[`members/${uid0}`] = { name: session.name, joined: seat.joined, pic: myPic };
+  // Your wishlist sits beside your name and picture, so everyone in the group can see it
+  const wish = Object.fromEntries(myWish().map((i) => [i.id, wire(i)])), flat = (w) => JSON.stringify(sorted(w || {}).map(([k, i]) => [k, sorted(i)]));
+  if ((seat.pic || null) !== myPic || flat(seat.wish) !== flat(wish)) { patch[`members/${uid0}`] = { name: session.name, joined: seat.joined, pic: myPic, wish }; }
   if (Object.keys(patch).length) {
     patch.stamp = Date.now();
     const news = myCards().some((i) => i.posts?.[gid] && i.posts[gid] !== theirs[i.id]?.posted);
@@ -538,6 +550,12 @@ async function joinGroup(gid) {
   await db("groups/" + gid, "PATCH", { [`members/${session.uid}`]: { name: session.name, joined: now }, stamp: now });
   tellGroup(gid);
   me.groups[gid] = { id: gid, name: "", updated: now }; await sync(); me.groups[gid].name = groupName(gid); save();
+}
+async function endGroup(gid) { // only the admin can do this
+  const g = await db("groups/" + gid), patch = { name: null, admin: null, stamp: null };
+  for (const box of ["members", "cards", "removed"]) for (const u of Object.keys(g?.[box] || {})) patch[`${box}/${u}`] = null;
+  await db("groups/" + gid, "PATCH", patch);
+  delete chats[gid]; Object.assign(me.groups[gid], { left: true, updated: Date.now() }); save(); go("groups"); toast("Group deleted"); await sync();
 }
 async function leaveGroup(gid) {
   const g = chats[gid] || {}, others = Object.keys(g.members || {}).filter((u) => u !== session.uid);
@@ -879,10 +897,24 @@ function openSealed(id) {
 function addSheet(base, f) {
   show(`${cardTop({ ...base, ...f[0], ref: "", from: base.ref })}
     ${f.length > 1 ? `<label>Which version?<select name="v">${f.map((x, n) => `<option value="${n}">${esc(x.label)}: ${esc(money(price(x)))}</option>`).join("")}</select></label>` : ""}
-    ${swap ? `<p class="soft">This replaces the one you added by hand.</p>` : ""}${stepper(me.cards[swap]?.qty || 1)}${postBoxes(swap ? (g) => me.cards[swap]?.posts?.[g] : wasOn)}<button class="btn main" id="do-add">Add to my collection</button>${googleBtn(base)}${closeBtn()}`);
+    ${swap ? `<p class="soft">This replaces the one you added by hand.</p>` : ""}${stepper(me.cards[swap]?.qty || 1)}${postBoxes(swap ? (g) => me.cards[swap]?.posts?.[g] : wasOn)}<button class="btn main" id="do-add">Add to my collection</button>${wishBtn(base)}${googleBtn(base)}${closeBtn()}`);
   const chosen = () => f[$("[name=v]", dlg)?.value ?? 0];
   $("[name=v]", dlg)?.addEventListener("change", () => { $(".price", dlg).textContent = money(price(chosen())); $(".note", dlg).textContent = priceNote({ ...chosen(), from: base.ref }); });
+  if ($("#do-wish")) $("#do-wish").onclick = () => { const v = chosen(); dlg.close(); flipWish(base, { vid: v.id, variant: v.label, eur: v.eur ?? null, usd: v.usd ?? null }); };
   $("#do-add").onclick = () => { const v = chosen(); addItem({ ...base, vid: v.id, variant: v.label, eur: v.eur, usd: v.usd, qty: readQty(), posts: rememberPosts() }); };
+}
+/* ---------- wishlist ---------- */
+const wishBtn = (i) => owned(i) ? "" : `<button class="btn" id="do-wish">${wished(i) ? "Remove from my wishlist" : "Add to my wishlist"}</button>`;
+function flipWish(i, v) {
+  const old = wished(i);
+  if (old) { old.deleted = true; toast("Removed from your wishlist"); touch(old); }
+  else { const id = uid(), now = Date.now(), { by, posted, posts, updated, deleted, ...rest } = i; me.wish[id] = { ...rest, ...v, id, qty: 1, added: now, priced: now }; toast(`${i.name} is on your wishlist`); touch(me.wish[id]); }
+}
+function wishSheet(by, id) {
+  const p = by === session.uid ? null : groupPeople(openGroup).find((x) => x.id === by), i = p ? p.wish.find((x) => x.id === id) : me.wish[id]; if (!i) return;
+  show(`${cardTop(i, i.variant)}${p ? `<p style="margin-top:14px">${esc(p.name)} wants this one.</p>` : `<button class="btn main" id="got">I've got it now</button>`}${wishBtn(i)}${googleBtn(i)}${closeBtn("Close")}`);
+  if ($("#do-wish")) $("#do-wish").onclick = () => { dlg.close(); flipWish(i); };
+  if (!p) $("#got").onclick = () => { const { by, posted, id, qty, added, priced, updated, deleted, ...base } = i; addSheet(base, [{ id: i.vid, label: i.variant, eur: i.eur, usd: i.usd }]); };
 }
 function handSheet() {
   show(`<h2>Add by hand</h2><p class="soft">For things the search can't find. These don't get a market value.</p>
@@ -901,6 +933,7 @@ function addItem(n) {
   const same = myCards().find((i) => i.ref === n.ref && i.vid === n.vid), now = Date.now();
   if (same) { same.qty += n.qty; Object.assign(same, { eur: n.eur, usd: n.usd, priced: now, added: now, posts: { ...same.posts, ...n.posts } }); touch(same); }
   else { const id = uid(); me.cards[id] = { id, ...n, added: now, priced: now }; touch(me.cards[id]); }
+  if (tidyWish()) { save(); render(); }
   dlg.close(); toast(`Added ${n.qty > 1 ? n.qty + " × " : ""}${n.name}`);
   const f = $("#foil"); f.classList.remove("shine"); void f.offsetWidth; f.classList.add("shine");
   $("#q").select();
@@ -918,7 +951,8 @@ function viewSheet(by, id) {
   if (by === session.uid) return editSheet(id);
   const i = groupCards(openGroup).find((x) => x.by === by && x.id === id); if (!i) return;
   const who = groupPeople(openGroup).find((p) => p.id === by)?.name;
-  show(`${cardTop(i, i.variant)}<p style="margin-top:14px">${esc(who)} has ${i.qty} of these.</p>${googleBtn(i)}${closeBtn("Close")}`);
+  show(`${cardTop(i, i.variant)}<p style="margin-top:14px">${esc(who)} has ${i.qty} of these.</p>${wishBtn(i)}${googleBtn(i)}${closeBtn("Close")}`);
+  if ($("#do-wish")) $("#do-wish").onclick = () => { dlg.close(); flipWish(i); };
 }
 async function busy(btn, work, problem) {
   btn.disabled = true;
@@ -936,6 +970,9 @@ function inviteSheet(gid) {
 }
 
 /* ---------- screens ---------- */
+let wishing = false; // looking at a wishlist, not a collection
+const wishSwitch = () => `<div class="seg"><button data-wishing="" aria-pressed="${!wishing}">Collection</button><button data-wishing="1" aria-pressed="${wishing}">Wishlist</button></div>`;
+let whose = ""; // the person whose collection is open
 let meFrom = "home", tab = "home", openGroup = null, view = "latest", person = "all", kind = "all", sort = "value";
 const cardCount = (list, k) => list.filter((i) => i.kind === k).reduce((t, i) => t + i.qty, 0);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -949,11 +986,11 @@ function header(title, list, act) {
 }
 const options = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("");
 const SORTS = { value: (a, b) => (price(b) ?? -1) - (price(a) ?? -1), new: (a, b) => b.added - a.added, name: (a, b) => a.name.localeCompare(b.name), dex: (a, b) => (a.dex ?? 9999) - (b.dex ?? 9999) };
-function gallery(all) {
+function gallery(all, wish = false) {
   const list = all.filter((i) => kind === "all" || i.kind === kind).sort(SORTS[sort]);
   return `<div class="row" style="margin-top:14px"><select id="kind" aria-label="Show">${options([["all", "Everything"], ["card", "Cards"], ["sealed", "Sealed"]], kind)}</select>
     <select id="sort" aria-label="Sort by">${options([["value", "Most valuable"], ["new", "Newest"], ["name", "A to Z"], ["dex", "Pokédex number"]], sort)}</select></div>
-    <div class="grid">${list.map((i) => `<button class="slot" data-item="${esc(i.id)}" data-by="${esc(i.by || session.uid)}">${pic(i.img, i.name, i.kind === "sealed", i.qty > 1 ? `<i class="qty" style="font-style:normal">×${i.qty}</i>` : "")}
+    <div class="grid">${list.map((i) => `<button class="slot" ${wish ? "data-wish" : "data-item"}="${esc(i.id)}" data-by="${esc(i.by || session.uid)}">${pic(i.img, i.name, i.kind === "sealed", i.qty > 1 ? `<i class="qty" style="font-style:normal">×${i.qty}</i>` : "")}
       <b>${esc(i.name)}</b><em>${money(price(i))}</em></button>`).join("")}</div>${list.length ? "" : `<p class="empty soft">Nothing here yet.</p>`}`;
 }
 function feed(gid) {
@@ -975,9 +1012,11 @@ function render() {
   if (tab === "cube") { header("Rubik's cube solver"); renderCubeMenu(el); return; }
   if (tab === "paint") { header(`${cube.n}x${cube.n} cube`); renderPaint(el); return; }
   if (tab === "frames") { header(`${cube.n}x${cube.n} solution`); renderFrames(el); return; }
-  if (tab === "add" || tab === "mine") header(session.name === "You" ? "My collection" : session.name + "'s collection", myCards(), "Settings");
-  if (tab === "mine") el.innerHTML = myCards().length ? gallery(myCards())
-    : `<div class="empty"><h2>No cards yet</h2><p class="soft" style="margin-top:6px">Grab a card and type in the number from the bottom corner.</p><button class="btn main" data-tab="add">Add a card</button></div>`;
+  const looking = tab === "mine" && wishing, word = looking ? "wishlist" : "collection";
+  if (tab === "add" || tab === "mine") header(session.name === "You" ? "My " + word : `${session.name}'s ${word}`, looking ? myWish() : myCards(), "Settings");
+  if (tab === "mine") el.innerHTML = wishSwitch() + (looking ? myWish().length ? gallery(myWish(), true)
+    : `<div class="empty"><h2>Your wishlist is empty</h2><p class="soft" style="margin-top:6px">Tap any card you don't have, then “Add to my wishlist”. Everyone in your groups can see it.</p><button class="btn main" data-tab="add">Find a card</button></div>` : myCards().length ? gallery(myCards())
+    : `<div class="empty"><h2>No cards yet</h2><p class="soft" style="margin-top:6px">Grab a card and type in the number from the bottom corner.</p><button class="btn main" data-tab="add">Add a card</button></div>`);
   if (tab === "me") {
     header("Settings");
     el.innerHTML = `<div class="panel"><h2>Prices</h2><p class="soft" style="margin-top:4px">Everything uses its ungraded market value. Cards come from Cardmarket. Sealed prices are US prices changed into pounds, so UK shops can differ.</p><p class="soft" style="margin-top:8px">Card lists from TCGdex, TCGCSV, PTCG-database and <a href="https://bulbapedia.bulbagarden.net" target="_blank" rel="noopener" style="color:inherit">Bulbapedia</a> (CC BY-NC-SA). New sets are added automatically.</p><button class="btn" id="refresh">Update prices now</button></div>`
@@ -1006,6 +1045,12 @@ function render() {
         || `<div class="empty"><h2>No groups yet</h2><p class="soft" style="margin-top:6px">Start one for your family or friends, or give people your username so they can invite you.</p></div>`)
         + `<button class="btn main" id="new-group">New group</button>` + (rows.length && !pushOn() ? pushButton() : "");
   }
+  if (tab === "person") { // everything one person in the group has
+    const p = groupPeople(openGroup).find((x) => x.id === whose); if (!p) { view = "people"; go("group", openGroup, true); return; }
+    const list = wishing ? p.wish : groupCards(openGroup).filter((i) => i.by === whose);
+    header(`${p.name}'s ${wishing ? "wishlist" : "collection"}`, list);
+    el.innerHTML = wishSwitch() + (list.length ? gallery(list, wishing) : wishing ? `<div class="empty"><h2>Nothing on their wishlist</h2><p class="soft" style="margin-top:6px">When ${esc(p.name)} wants a card, it shows up here.</p></div>` : `<div class="empty"><h2>No cards yet</h2><p class="soft" style="margin-top:6px">When ${esc(p.name)} adds a card, it shows up here.</p></div>`);
+  }
   if (tab === "group") {
     const all = groupCards(openGroup), people = groupPeople(openGroup), g = chats[openGroup] || {};
     header(groupName(openGroup), all, "Invite");
@@ -1022,22 +1067,23 @@ function render() {
           <div><span class="soft">${esc(mine ? "You" : names[e.by])}, ${clock(e.t)}</span><b>${esc(e.i.name)}${e.i.qty > 1 ? " ×" + e.i.qty : ""}</b><span class="soft">${esc(e.i.set)}</span><strong>${money(price(e.i))}</strong></div></button></div>`;
       }).join("") || `<p class="empty soft">When someone posts a card, it shows up here.</p>`;
     } else if (view === "cards") body = gallery(all.filter((i) => person === "all" || i.by === person));
-    else body = `<div class="panel">${people.sort((a, b) => worth(b) - worth(a)).map((p) => `<div class="chat">${face(p.name, p.id, p.pic)}<div><b>${esc(p.name)}${p.id === session.uid ? " (you)" : ""}</b><span class="soft">${
-        money(worth(p))}${p.id === g.admin ? ", admin" : ""}</span></div>${g.admin === session.uid && p.id !== session.uid ? `<button class="btn bad" style="width:auto;margin:0" data-kick="${esc(p.id)}">Remove</button>` : ""}</div>`).join("")}
-      <button class="btn bad" id="leave">Leave group</button></div>`;
+    else body = `<div class="panel">${people.sort((a, b) => worth(b) - worth(a)).map((p) => `<div class="chat"><button class="who" data-who="${esc(p.id)}" aria-label="${esc(p.name)}'s collection">${face(p.name, p.id, p.pic)}<div><b>${esc(p.name)}${p.id === session.uid ? " (you)" : ""}</b><span class="soft">${
+        money(worth(p))}${p.id === g.admin ? ", admin" : ""}</span></div></button>${g.admin === session.uid && p.id !== session.uid ? `<button class="btn bad" style="width:auto;margin:0" data-kick="${esc(p.id)}">Remove</button>` : ""}</div>`).join("")}
+      <button class="btn bad" id="leave">Leave group</button>${g.admin === session.uid ? `<button class="btn bad" id="end-group">Delete group for everyone</button>` : ""}</div>`;
     const left = $(".chips", el)?.scrollLeft || 0;
     el.innerHTML = `<div class="seg"><button data-view="latest" aria-pressed="${view === "latest"}">Latest</button><button data-view="cards" aria-pressed="${view === "cards"}">All cards</button><button data-view="people" aria-pressed="${view === "people"}">People</button></div>
       ${view === "people" ? "" : `<div class="chips">${chip("all", "Everyone", all)}${people.map((p) => chip(p.id, p.name, all.filter((i) => i.by === p.id))).join("")}</div>`}${body}`;
     if (left) $(".chips", el).scrollLeft = left;
   }
 }
-function go(t, gid = null) {
+function go(t, gid = null, keep = false) {
   document.activeElement?.blur();
+  if (t !== tab) wishing = false;
   if (tab === "sets") sets.scroll = scrollY;
-  swap = null; tab = t; openGroup = t === "group" ? gid : null; if (t === "group") { view = "latest"; person = "all"; }
+  swap = null; tab = t; openGroup = t === "group" || t === "person" ? gid : null; if (t === "group" && !keep) { view = "latest"; person = "all"; }
   for (const s of document.querySelectorAll("main>section")) s.hidden = s.id !== "tab-" + t;
-  $("#nav").hidden = !["groups", "group", "invites", "add", "sets", "set", "mine", "shops"].includes(t);
-  const lit = t === "group" || t === "invites" ? "groups" : t === "set" ? "sets" : t;
+  $("#nav").hidden = !["groups", "group", "person", "invites", "add", "sets", "set", "mine", "shops"].includes(t);
+  const lit = t === "group" || t === "person" || t === "invites" ? "groups" : t === "set" ? "sets" : t;
   document.querySelectorAll("nav button").forEach((b) => b.dataset.tab === lit ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   if (t === "login") loginForm(true);
   render(); scrollTo(0, t === "sets" ? sets.scroll : 0);
@@ -1301,6 +1347,11 @@ document.addEventListener("click", (e) => {
   }
   else if (b.dataset.set) { sets.open = sets.list.find((s) => s.key === b.dataset.set); foundCards.clear(); for (const c of sets.open.cards) foundCards.set(c.id, c); sets.shown = ""; go("set"); }
   else if (b.id === "sets-again") fillSets();
+  else if (b.dataset.wishing !== undefined) { wishing = Boolean(b.dataset.wishing); render(); }
+  else if (b.dataset.wish) wishSheet(b.dataset.by, b.dataset.wish);
+  else if (b.id === "end-group") { const gid = openGroup; if (confirm(`Delete ${groupName(gid)} for everyone? This can't be undone. Everyone keeps their own cards.`)) busy(b, () => endGroup(gid)); }
+  else if (b.dataset.who) { whose = b.dataset.who; go("person", openGroup); }
+  else if (b.id === "back" && tab === "person") go("group", openGroup, true);
   else if (b.id === "back") go({ set: "sets", group: "groups", invites: "groups", me: meFrom, paint: "cube", frames: "paint" }[tab] || "home");
   else if (b.id === "cards") go(!session.uid ? "login" : ONLINE ? "groups" : "mine");
   else if (d.cube) { cube.n = Number(d.cube); cube.side = 2; go("paint"); }

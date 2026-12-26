@@ -144,8 +144,8 @@ label>select,label>input{margin-top:4px;font-weight:400}
 .person button{color:var(--bad);font-weight:600;min-height:44px}
 
 nav{position:fixed;inset:auto 0 0;background:var(--sheet);border-top:1px solid var(--line);display:flex;justify-content:center;
-  padding:8px 16px calc(8px + env(safe-area-inset-bottom));gap:8px;z-index:2}
-nav button{flex:1;max-width:200px;min-height:50px;border-radius:14px;font-weight:700;color:var(--soft)}
+  padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:4px;z-index:2}
+nav button{flex:1;padding:0 4px;font-size:15px;line-height:1.15;max-width:200px;min-height:50px;border-radius:14px;font-weight:700;color:var(--soft)}
 nav [aria-current=page]{background:var(--sleeve);color:var(--ink)}
 
 dialog{border:0;padding:0;background:var(--sheet);color:var(--ink);width:100%;max-width:520px;max-height:92dvh;margin:auto auto 0;
@@ -188,10 +188,12 @@ dialog::backdrop{background:#0b1022a6}
     <input id="q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search">
     <label id="lang-box">Language<select id="lang"></select></label>
     <p id="hint" class="soft" style="margin-top:8px"></p>
-    <div id="hits" aria-live="polite"></div>
+    <div id="hits"></div>
     <button class="btn" id="by-hand">Can't find it? Add it by hand</button>
   </section>
   <section id="tab-mine" hidden></section>
+  <section id="tab-sets" hidden></section>
+  <section id="tab-set" hidden></section>
   <section id="tab-shops" hidden></section>
   <section id="tab-me" hidden></section>
 </main>
@@ -199,6 +201,7 @@ dialog::backdrop{background:#0b1022a6}
 <nav id="nav" hidden>
   <button data-tab="groups">Groups</button>
   <button data-tab="add">Add</button>
+  <button data-tab="sets">Sets</button>
   <button data-tab="mine">My collection</button>
   <button data-tab="shops">Shops</button>
 </nav>
@@ -349,7 +352,9 @@ async function refreshPrices(force) {
     while (refs.length) {
       const ref = refs.shift();
       try {
-        for (const f of await versions(ref)) local.prices[ref + "|" + f.id] = { eur: f.eur, usd: f.usd, at: Date.now() };
+        const found = await versions(ref);
+        if (found.length && !found.some((f) => f.id === "std")) found.push({ ...found[0], id: "std" }); // cards saved before their price was known
+        for (const f of found) local.prices[ref + "|" + f.id] = { eur: f.eur, usd: f.usd, at: Date.now() };
       } catch { failed++; }
     }
   }));
@@ -568,7 +573,7 @@ function cardBook() {
   })().catch((e) => { bookPromise = null; throw e; }));
 }
 /* Japanese cards come from their own file, because it has their English names. It's big, so it only loads when it's needed. */
-let japanPromise; const japanById = new Map();
+let japanPromise; const japanById = new Map(), japanByProduct = new Map();
 function loadJapan() {
   return (japanPromise ??= new Promise((ok, no) => {
     const s = document.createElement("script"); s.src = "japan-data.js"; s.onload = ok; s.onerror = () => { japanPromise = null; no(new Error("japan-data.js is missing")); }; document.head.append(s);
@@ -576,19 +581,22 @@ function loadJapan() {
     const [set, code] = window.JAPAN.sets[n], local = num.split("/")[0], total = Number((num.match(/\/(\d+)/) || [])[1]) || 0;
     const c = { id: link ? "ja:" + link : "jp:" + product, localId: local, num, name, image: "", pic: sealedImg(product), usd, jp: true,
       set: { id: code.toLowerCase(), name: `${set} (Japanese)`, cardCount: { official: total } }, key: numKey(local), text: plain(`${name} ${set} ${code} japanese`) };
-    japanById.set(c.id, c); return c;
+    japanById.set(c.id, c); japanByProduct.set(product, c); return c;
   })));
 }
 // Every version of a card with its prices. "ja:" cards are in the Cardmarket database, and "jp:" ones only have a US price.
 async function versions(ref) {
   const lang = langOf(ref);
   if (lang !== "ja") { // European cards share the English card's price
-    let from = "en";
     if (ASIA.includes(lang)) { // the Japanese card's price is used as a guide, if there is one
-      await loadJapan(); from = "ja";
-      if (lang === "zh-cn" || !japanById.has("ja:" + rawId(ref))) return [{ id: "std", label: "Standard", eur: null, usd: null }];
+      await bookOf(lang); const twin = asiaById.get(ref)?.twin;
+      return twin ? versions(twin.id) : [{ id: "std", label: "Standard", eur: null, usd: null }];
     }
-    const card = await json(`${API.replace(/en$/, from)}/cards/${encodeURIComponent(rawId(ref))}`);
+    if (ref.startsWith("us:")) { // English sets the main database doesn't have
+      await extraBook(); const c = extraById.get(ref);
+      return c ? [{ id: "std", label: "Standard", eur: null, usd: c.usd }] : [];
+    }
+    const card = await json(`${API}/cards/${encodeURIComponent(rawId(ref))}`);
     return Object.assign(finishes(card), { dex: card.dexId?.[0] ?? null });
   }
   await loadJapan(); const c = japanById.get(ref), plainOne = [{ id: "std", label: "Standard", eur: null, usd: c?.usd ?? null }];
@@ -617,14 +625,24 @@ const numKey = (s) => String(s).toUpperCase().replace(/([A-Z]*)0*(\d+)/, "$1$2")
 const LANGS = { best: "Best match", en: "English", ja: "Japanese", fr: "French", de: "German", es: "Spanish", it: "Italian", pt: "Portuguese",
   ko: "Korean", "zh-tw": "Traditional Chinese", "zh-cn": "Simplified Chinese", th: "Thai", id: "Indonesian" };
 const EUROPE = ["fr", "de", "es", "it", "pt"], ASIA = ["ko", "zh-tw", "zh-cn", "th", "id"];
-const langOf = (ref) => { const m = /^([a-z]{2}(?:-[a-z]{2})?):/.exec(ref || ""); return !m ? "en" : m[1] === "jp" ? "ja" : m[1]; };
+const langOf = (ref) => { const m = /^([a-z]{2}(?:-[a-z]{2})?):/.exec(ref || ""); return !m || m[1] === "us" ? "en" : m[1] === "jp" ? "ja" : m[1]; };
 const rawId = (ref) => ref.replace(/^[a-z-]+:/, "");
 let langPromise; const books = {}, foundCards = new Map();
 const loadLangs = () => (langPromise ??= new Promise((ok, no) => {
   const s = document.createElement("script"); s.src = "lang-data.js"; s.onload = () => ok(window.LANGS); s.onerror = () => { langPromise = null; no(new Error("lang-data.js is missing")); }; document.head.append(s);
 }));
+const asiaById = new Map(), extraById = new Map();
+// Trick or Trade, Battle Academy, Prize Packs and other English sets the main database doesn't have
+async function extraBook() {
+  const { extra } = await loadLangs();
+  return (books.extra ??= extra.cards.map(([n, num, name, product, usd]) => {
+    const [set, code] = extra.sets[n], local = num.split("/")[0], total = Number((num.match(/\/(\d+)/) || [])[1]) || 0;
+    const c = { id: "us:" + product, localId: local, num, name, image: "", pic: sealedImg(product), usd, own: true, set: { id: code.toLowerCase(), name: set, cardCount: { official: total } }, key: numKey(local), text: plain(`${name} ${set} ${code}`) };
+    extraById.set(c.id, c); return c;
+  }));
+}
 async function bookOf(lang) {
-  if (lang === "en") return cardBook();
+  if (lang === "en") return [...(await cardBook()), ...(await extraBook().catch(() => []))];
   if (lang === "ja") return loadJapan();
   if (books[lang]) return books[lang];
   const data = await loadLangs(), label = LANGS[lang];
@@ -640,15 +658,16 @@ async function bookOf(lang) {
   await loadJapan().catch(() => []);
   return (books[lang] = a.cards.map(([n, num, local, en, picture]) => {
     const [set, title, total] = a.sets[n];
-    return { id: `${lang}:${set}-${num}`, localId: num, num: total && /^\d+$/.test(num) ? `${num}/${String(total).padStart(3, "0")}` : num, name: en || local, alt: en && en !== local ? local : "", image: "",
-      pic: typeof picture === "number" ? (picture ? sealedImg(picture) : "") : `https://assets.tcgdex.net/${picture}/low.webp`, own: true, twin: lang === "zh-cn" ? undefined : japanById.get(`ja:${set}-${num}`),
+    const c = { id: `${lang}:${set}-${num}`, localId: num, num: total && /^\d+$/.test(num) ? `${num}/${String(total).padStart(3, "0")}` : num, name: en || local, alt: en && en !== local ? local : "", image: "",
+      pic: typeof picture === "number" ? (picture ? sealedImg(picture) : "") : `https://assets.tcgdex.net/${picture}/low.webp`, own: true, twin: typeof picture === "number" ? japanByProduct.get(picture) : undefined,
       set: { id: set.toLowerCase(), name: `${title} (${label})`, cardCount: { official: total } }, key: numKey(num), text: plain(`${local} ${en} ${title} ${set} ${label}`) };
+    asiaById.set(c.id, c); return c;
   }));
 }
 async function findCards(text, lang) {
   if (lang !== "best") return match(text, await bookOf(lang));
   // Best match: English and Japanese first. Another language is only added if it's what you typed, or the number fits nothing else.
-  const main = match(text, [...(await cardBook()), ...(await loadJapan().catch(() => []))]);
+  const main = match(text, [...(await bookOf("en")), ...(await loadJapan().catch(() => []))]);
   let data; try { data = await loadLangs(); } catch { return main; }
   const { words } = main, more = [], fits = (c) => words.every((w) => c.text.includes(w));
   for (const l of EUROPE) if (words.some((w) => w.length > 2) && Object.entries(data.europe[l].names).some(([en, name]) => words.some((w) => w.length > 2 && plain(name).includes(w) && !plain(en).includes(w)))) {
@@ -717,10 +736,10 @@ async function search() {
   const run = ++searchRun, text = $("#q").value.trim(), box = $("#hits");
   if (!text) { box.innerHTML = ""; return; }
   if (mode === "sealed") {
-    const list = findSealed(text), shown = list.slice(0, 40);
-    box.innerHTML = window.SEALED ? shown.map((s) => `<button class="hit" data-sealed="${s[0]}">${pic(sealedImg(s[0]), "", true)}
-      <div><b>${esc(s[1])}</b><span class="soft">${esc(s[2])}</span></div><strong>${money(s[4] == null ? null : s[4] / local.rates.USD)}</strong></button>`).join("") + more(list, 40)
-      : `<p class="empty">The file sealed-data.js is missing. Put it next to index.html.</p>`;
+    const list = findSealed(text);
+    box.innerHTML = window.SEALED ? howMany(list) : `<p class="empty">The file sealed-data.js is missing. Put it next to index.html.</p>`;
+    showAll(box, list, (s) => `<button class="hit" data-sealed="${s[0]}">${pic(sealedImg(s[0]), "", true)}
+      <div><b>${esc(s[1])}</b><span class="soft">${esc(s[2])}</span></div><strong>${money(s[4] == null ? null : s[4] / local.rates.USD)}</strong></button>`);
     return;
   }
   if (!bookReady) box.innerHTML = `<p class="empty soft">Getting the card list. This takes a few seconds the first time.</p>`;
@@ -728,10 +747,11 @@ async function search() {
     const { list, note } = await findCards(text, $("#lang").value);
     bookReady = true;
     if (run !== searchRun) return;
-    foundCards.clear(); for (const c of list.slice(0, 40)) foundCards.set(c.id, c);
-    box.innerHTML = (note ? `<p class="soft" style="margin-top:12px">${esc(note)}</p>` : "") + list.slice(0, 40).map((c) =>
+    foundCards.clear(); for (const c of list) foundCards.set(c.id, c);
+    box.innerHTML = (note ? `<p class="soft" style="margin-top:12px">${esc(note)}</p>` : "") + howMany(list);
+    showAll(box, list, (c) =>
       `<button class="hit" data-card="${esc(c.id)}">${pic(c.pic || c.image && c.image + "/low.webp", c.localId)}
-      <div><b>${esc(c.name)}</b><span class="soft">${esc([c.alt, c.set.name, numText(c)].filter(Boolean).join(", "))}</span></div></button>`).join("") + more(list, 40);
+      <div><b>${esc(c.name)}</b><span class="soft">${esc([c.alt, c.set.name, numText(c)].filter(Boolean).join(", "))}</span></div></button>`);
   } catch {
     if (run === searchRun) box.innerHTML = `<p class="empty">Couldn't reach the card list. Check your internet, then search again.</p>`;
   }
@@ -743,8 +763,75 @@ function numText(c) {
   if (!total || !digits || /promo/i.test(c.set.name)) return c.localId; // promo cards have no "/total" printed on them
   return `${c.localId}/${letters}${String(total).padStart(letters ? 0 : digits.length > 3 ? 2 : digits.length, "0")}`;
 }
-const more = (list, n) => !list.length ? `<p class="empty">Nothing matches that. Check the number, or add it by hand below.</p>`
-  : list.length > n ? `<p class="soft" style="padding:14px 0">Showing ${n} of ${list.length}. Add the number or set name to narrow it down.</p>` : "";
+const howMany = (list) => list.length ? `<p class="soft" role="status" style="margin-top:12px">${plural(list.length, "result")}</p>` : `<p class="empty" role="status">Nothing matches that. Check the number, or add it by hand below.</p>`;
+// Shows the whole list, however long. The next part is added just before you scroll to it, so the page stays quick.
+function showAll(box, list, row) {
+  const end = document.createElement("i"); end.style.cssText = "display:block;height:1px"; box.append(end); let at = 0;
+  const next = () => {
+    if (!end.isConnected) return watch.disconnect();
+    end.insertAdjacentHTML("beforebegin", list.slice(at, at += 60).map(row).join("")); watch.disconnect(); if (tab === "set") markOwned($("#tab-set"));
+    if (at < list.length) watch.observe(end); else end.remove();
+  };
+  const watch = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && next(), { rootMargin: "1200px" });
+  next();
+}
+
+/* ---------- look at sets ---------- */
+const sets = { lang: "all", text: "", scroll: 0, list: null, open: null, shown: "" };
+async function setsOf(lang) { // every card of a language, sorted into its sets
+  const found = new Map();
+  for (const c of await bookOf(lang)) {
+    const key = c.set.id + "|" + c.set.name; if (!c.set.name) continue;
+    if (!found.has(key)) found.set(key, { key: lang + "|" + key, lang, name: c.set.name, code: c.set.id, cards: [], text: plain(`${c.set.name} ${c.set.id} ${LANGS[lang]}`) });
+    found.get(key).cards.push(c);
+  }
+  const list = [...found.values()], order = new Intl.Collator("en", { numeric: true });
+  for (const s of list) s.cards.sort((a, b) => order.compare(a.localId, b.localId));
+  if (lang === "en" || EUROPE.includes(lang)) { // newest first
+    const dates = new Map((await cached("/sets")).map((s, i) => [s.id, i])); list.sort((a, b) => (dates.get(b.code) ?? -1) - (dates.get(a.code) ?? -1));
+  }
+  return list;
+}
+const ownedIds = () => { const own = new Map(); for (const i of myCards()) if (!i.byHand) own.set(i.ref, (own.get(i.ref) || 0) + i.qty); return own; };
+const cardImg = (c) => c.pic || (c.image ? c.image + "/low.webp" : "");
+function renderSets(el) {
+  if (!$("#set-q")) {
+    el.innerHTML = `<label>Search sets<input id="set-q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Evolving Skies"></label>
+      <label>Language<select id="set-lang"><option value="all">All languages</option>${Object.entries(LANGS).filter(([k]) => k !== "best").map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label><div id="set-list"></div>`;
+    $("#set-q").oninput = (e) => { sets.text = e.target.value; fillSets(); };
+    $("#set-lang").onchange = (e) => { sets.lang = e.target.value; sets.list = null; fillSets(); };
+  }
+  if (!sets.list) fillSets();
+}
+let setRun = 0;
+async function fillSets() {
+  const run = ++setRun, box = $("#set-list");
+  if (!sets.list) {
+    box.innerHTML = `<p class="empty soft">Getting every set. This takes a few seconds the first time.</p>`;
+    await new Promise((r) => setTimeout(r, 30));
+    try {
+      const all = []; for (const l of sets.lang === "all" ? Object.keys(LANGS).filter((l) => l !== "best") : [sets.lang]) { all.push(...await setsOf(l)); if (run !== setRun) return; }
+      sets.list = all;
+    } catch { if (run === setRun) box.innerHTML = `<p class="empty">Couldn't get the sets. Check your internet and try again.</p><button class="btn" id="sets-again">Try again</button>`; return; }
+  }
+  const words = plain(sets.text).split(/\s+/).filter(Boolean), list = sets.list.filter((s) => words.every((w) => s.text.includes(w))), own = ownedIds();
+  box.innerHTML = `<p class="soft" role="status" style="margin-top:12px">${plural(list.length, "set")}</p>`;
+  showAll(box, list, (s) => { const got = s.cards.filter((c) => own.has(c.id)).length, first = s.cards.find(cardImg);
+    return `<button class="hit" data-set="${esc(s.key)}">${pic(first ? cardImg(first) : "", "")}<div><b>${esc(s.name)}</b><span class="soft">${plural(s.cards.length, "card")}${got ? `, you have ${got}` : ""}</span></div></button>`; });
+}
+function renderSet(el) {
+  const s = sets.open, own = ownedIds();
+  if (sets.shown !== s.key) {
+    sets.shown = s.key; el.innerHTML = `<p class="soft" id="set-got" style="margin:14px 0"></p><div class="grid"></div>`;
+    showAll($(".grid", el), s.cards, (c) => `<button class="slot" data-card="${esc(c.id)}">${pic(cardImg(c), c.name)}<b>${esc(c.name)}</b><em>${esc(numText(c))}</em></button>`);
+  }
+  const got = s.cards.filter((c) => own.has(c.id)).length;
+  $("#set-got").textContent = `You have ${got} of ${plural(s.cards.length, "card")}. Tap a card to see its price or add it.`;
+  markOwned(el, own);
+}
+function markOwned(el, own = ownedIds()) {
+  for (const b of el.querySelectorAll("[data-card]")) { const n = own.get(b.dataset.card), was = $(".qty", b); if (n && was) was.textContent = "×" + n; else if (n) $(".pic", b).insertAdjacentHTML("beforeend", `<i class="qty" style="font-style:normal">×${n}</i>`); else was?.remove(); }
+}
 
 /* ---------- sheets ---------- */
 const dlg = $("#dlg");
@@ -776,7 +863,7 @@ function rememberPosts() { const on = ticked(); if (myGroups().length) local.don
 async function openCard(id) {
   show(`<p class="empty soft">Getting the price…</p>`);
   try {
-    if (langOf(id) !== "en") {
+    if (langOf(id) !== "en" || id.startsWith("us:")) {
       const v = await versions(id), c = foundCards.get(id);
       return addSheet({ kind: "card", ref: id, name: c.name, set: c.set.name, num: numText(c), img: c.pic || (c.image ? c.image + "/low.webp" : ""), dex: v.dex ?? null }, v);
     }
@@ -792,7 +879,7 @@ function openSealed(id) {
 function addSheet(base, f) {
   show(`${cardTop({ ...base, ...f[0], ref: "", from: base.ref })}
     ${f.length > 1 ? `<label>Which version?<select name="v">${f.map((x, n) => `<option value="${n}">${esc(x.label)}: ${esc(money(price(x)))}</option>`).join("")}</select></label>` : ""}
-    ${stepper(1)}${postBoxes(wasOn)}<button class="btn main" id="do-add">Add to my collection</button>${googleBtn(base)}${closeBtn()}`);
+    ${swap ? `<p class="soft">This replaces the one you added by hand.</p>` : ""}${stepper(me.cards[swap]?.qty || 1)}${postBoxes(swap ? (g) => me.cards[swap]?.posts?.[g] : wasOn)}<button class="btn main" id="do-add">Add to my collection</button>${googleBtn(base)}${closeBtn()}`);
   const chosen = () => f[$("[name=v]", dlg)?.value ?? 0];
   $("[name=v]", dlg)?.addEventListener("change", () => { $(".price", dlg).textContent = money(price(chosen())); $(".note", dlg).textContent = priceNote({ ...chosen(), from: base.ref }); });
   $("#do-add").onclick = () => { const v = chosen(); addItem({ ...base, vid: v.id, variant: v.label, eur: v.eur, usd: v.usd, qty: readQty(), posts: rememberPosts() }); };
@@ -808,7 +895,9 @@ function handSheet() {
     addItem({ kind: $("[name=kind]", dlg).value, ref: "hand-" + uid(8), byHand: true, name, set: "", num: "", img: "", vid: "std", variant: "", eur: null, usd: null, qty: readQty(), posts: rememberPosts() });
   };
 }
+let swap = null; // the hand-added card that is being looked up
 function addItem(n) {
+  if (swap) { const o = me.cards[swap]; swap = null; if (o && !o.deleted && !n.byHand) { o.deleted = true; touch(o); } }
   const same = myCards().find((i) => i.ref === n.ref && i.vid === n.vid), now = Date.now();
   if (same) { same.qty += n.qty; Object.assign(same, { eur: n.eur, usd: n.usd, priced: now, added: now, posts: { ...same.posts, ...n.posts } }); touch(same); }
   else { const id = uid(); me.cards[id] = { id, ...n, added: now, priced: now }; touch(me.cards[id]); }
@@ -818,7 +907,10 @@ function addItem(n) {
 }
 function editSheet(id) {
   const i = me.cards[id]; if (!i || i.deleted) return;
-  show(`${cardTop(i, i.variant)}${stepper(i.qty)}${postBoxes((g) => i.posts?.[g])}<button class="btn main" id="do-save">Save</button>${googleBtn(i)}${closeBtn()}<button class="btn bad" id="do-del">Remove from my collection</button>`);
+  show(`${cardTop(i, i.variant)}${i.byHand ? `<button class="btn main" id="do-find">Find its price</button>` : ""}${stepper(i.qty)}${postBoxes((g) => i.posts?.[g])}<button class="btn main" id="do-save">Save</button>${googleBtn(i)}${closeBtn()}<button class="btn bad" id="do-del">Remove from my collection</button>`);
+  if (i.byHand) $("#do-find").onclick = () => {
+    dlg.close(); go("add"); swap = id; $("#q").value = i.name; setMode(i.kind); toast("Pick the right one below, or type its number");
+  };
   $("#do-save").onclick = () => { i.qty = readQty(); i.posts = readPosts(i.posts); dlg.close(); touch(i); };
   $("#do-del").onclick = () => { if (confirm(`Remove ${i.name}?`)) { i.deleted = true; dlg.close(); touch(i); toast("Removed"); } };
 }
@@ -852,7 +944,7 @@ function header(title, list, act) {
   $("#who").textContent = title;
   $("#total").textContent = list ? money(sum(list)) : ""; $("#total").hidden = !list;
   $("#counts").textContent = !list ? "" : `${plural(cardCount(list, "card"), "card")}, ${cardCount(list, "sealed")} sealed, ${species(list)} different Pokémon` + (offline ? " (offline)" : "");
-  $("#back").hidden = tab === "home"; $("#back").textContent = ["groups", "add", "mine", "shops", "login", "cube"].includes(tab) ? "Menu" : "Back";
+  $("#back").hidden = tab === "home"; $("#back").textContent = ["groups", "add", "sets", "mine", "shops", "login", "cube"].includes(tab) ? "Menu" : "Back";
   $("#act").hidden = !act; $("#act").textContent = act || "";
 }
 const options = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("");
@@ -894,6 +986,8 @@ function render() {
         ${me.profile?.pic ? `<button class="btn" id="no-photo">Remove picture</button>` : ""}<p class="soft" style="margin-top:8px">People in your groups can see it.</p>
         ${pushButton()}<button class="btn" id="logout">Log out</button><button class="btn bad" id="kill">Delete my account</button></div>` : "");
   }
+  if (tab === "sets") { header("Look at sets"); renderSets(el); return; }
+  if (tab === "set") { header(sets.open.name); renderSet(el); return; }
   if (tab === "shops") { header("Shops near you"); renderShops(el); return; }
   if (tab === "invites") {
     header("Invites");
@@ -939,13 +1033,14 @@ function render() {
 }
 function go(t, gid = null) {
   document.activeElement?.blur();
-  tab = t; openGroup = t === "group" ? gid : null; if (t === "group") { view = "latest"; person = "all"; }
+  if (tab === "sets") sets.scroll = scrollY;
+  swap = null; tab = t; openGroup = t === "group" ? gid : null; if (t === "group") { view = "latest"; person = "all"; }
   for (const s of document.querySelectorAll("main>section")) s.hidden = s.id !== "tab-" + t;
-  $("#nav").hidden = !["groups", "group", "invites", "add", "mine", "shops"].includes(t);
-  const lit = t === "group" || t === "invites" ? "groups" : t;
+  $("#nav").hidden = !["groups", "group", "invites", "add", "sets", "set", "mine", "shops"].includes(t);
+  const lit = t === "group" || t === "invites" ? "groups" : t === "set" ? "sets" : t;
   document.querySelectorAll("nav button").forEach((b) => b.dataset.tab === lit ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   if (t === "login") loginForm(true);
-  render(); scrollTo(0, 0);
+  render(); scrollTo(0, t === "sets" ? sets.scroll : 0);
   if (t === "shops") loadStock();
   if (t === "add") { $("#q").focus(); cardBook().then(() => (bookReady = true)).catch(() => {}); }
 }
@@ -1204,7 +1299,9 @@ document.addEventListener("click", (e) => {
       await db("groups/" + gid, "PATCH", { [`removed/${p.id}`]: true, [`cards/${p.id}`]: null, [`members/${p.id}`]: null, stamp: Date.now() }); await sync();
     });
   }
-  else if (b.id === "back") go({ group: "groups", invites: "groups", me: meFrom, paint: "cube", frames: "paint" }[tab] || "home");
+  else if (b.dataset.set) { sets.open = sets.list.find((s) => s.key === b.dataset.set); foundCards.clear(); for (const c of sets.open.cards) foundCards.set(c.id, c); sets.shown = ""; go("set"); }
+  else if (b.id === "sets-again") fillSets();
+  else if (b.id === "back") go({ set: "sets", group: "groups", invites: "groups", me: meFrom, paint: "cube", frames: "paint" }[tab] || "home");
   else if (b.id === "cards") go(!session.uid ? "login" : ONLINE ? "groups" : "mine");
   else if (d.cube) { cube.n = Number(d.cube); cube.side = 2; go("paint"); }
   else if (d.side) { cube.side = Number(d.side); render(); }

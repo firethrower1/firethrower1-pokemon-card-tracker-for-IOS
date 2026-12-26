@@ -35,6 +35,7 @@ function typeOf(name) {
   return "Other";
 }
 
+const usCards = []; // every English card TCGplayer lists, used further down for sets the other database is missing
 async function sealedInGroup(g) {
   const products = await get(`${BASE}/${g.groupId}/products`);
   const prices = await get(`${BASE}/${g.groupId}/prices`);
@@ -44,6 +45,10 @@ async function sealedInGroup(g) {
     if (value != null && !priceOf.has(p.productId)) priceOf.set(p.productId, value);
   }
   const setName = g.name.replace(/^[A-Z0-9&]+: /, "");
+  for (const p of products) {
+    const num = p.extendedData.find((e) => e.name === "Number")?.value; if (!num || /^code card/i.test(p.name)) continue;
+    usCards.push({ g, setName, num, id: p.productId, usd: priceOf.get(p.productId) ?? null, name: p.name.replace(new RegExp("\\s+-\\s+" + num.replace(/[^\w]/g, "\\$&")), "").trim() });
+  }
   const isCard = (p) => p.extendedData.some((e) => ["Number", "Rarity", "HP", "Card Type"].includes(e.name));
   return products
     .filter((p) => !isCard(p) && !/^code card/i.test(p.name))
@@ -94,9 +99,9 @@ await Promise.all(Array.from({ length: 4 }, async () => {
 }));
 if (jpCards.length < 5000) throw new Error(`Only found ${jpCards.length} Japanese cards, so the old file was kept.`);
 jpCards.sort((a, b) => a[0] - b[0] || a[3] - b[3]);
-// Special versions share a number with the ordinary card, so only the first one gets the link
-const linked = new Set();
-for (const c of jpCards) if (c[5]) { if (linked.has(c[5])) c[5] = ""; else linked.add(c[5]); }
+// Special versions, like "(Mirror Holo)", share a number with the ordinary card, so the ordinary one gets the link
+const linked = new Set(), ordinaryFirst = [...jpCards].sort((a, b) => a[2].includes("(") - b[2].includes("("));
+for (const c of ordinaryFirst) if (c[5]) { if (linked.has(c[5])) c[5] = ""; else linked.add(c[5]); }
 await writeFile(new URL("./japan-data.js", import.meta.url), "window.JAPAN = " + JSON.stringify({ updated: new Date().toISOString(), sets: jpSets, cards: jpCards }) + ";\n");
 console.log(`Saved ${jpCards.length} Japanese cards.`);
 
@@ -106,6 +111,22 @@ const setOf = (c) => c.id.slice(0, c.id.length - c.localId.length - 1);
 // TCG Pocket is the phone game, not real cards
 const pocket = (set) => /^(A\d|B\d|P-[A-Z]$)/.test(set);
 const english = new Map((await dexList("en", "cards")).filter((c) => !/^[A-Z]/.test(c.id)).map((c) => [c.id, c.name]));
+
+// Trick or Trade, Battle Academy, Prize Packs and other English sets that the main database doesn't have
+const extraSets = [], extraCards = [];
+{
+  const first = (n) => n.toLowerCase().normalize("NFD").replace(/[^a-z ]/g, "").split(" ")[0], where = new Map(), groups = new Map();
+  for (const [id, name] of english) { const at = id.lastIndexOf("-"), k = plainNum(id.slice(at + 1)) + "|" + first(name); (where.get(k) || where.set(k, new Set()).get(k)).add(id.slice(0, at)); }
+  for (const c of usCards) (groups.get(c.g.groupId) || groups.set(c.g.groupId, []).get(c.g.groupId)).push(c);
+  for (const [, list] of [...groups].sort((a, b) => b[0] - a[0])) {
+    const hits = new Map(); for (const c of list) for (const s of where.get(plainNum(c.num.split("/")[0]) + "|" + first(c.name)) || []) hits.set(s, (hits.get(s) || 0) + 1);
+    if (Math.max(0, ...hits.values()) > list.length * 0.5 && !/shadowless/i.test(list[0].setName)) continue; // already there
+    extraSets.push([list[0].setName, list[0].g.abbreviation || ""]);
+    // [set, number, name, picture id, price in US dollars (or null)]
+    for (const c of list.sort((a, b) => a.id - b.id)) extraCards.push([extraSets.length - 1, c.num, c.name, c.id, c.usd]);
+  }
+  console.log(`Saved ${extraCards.length} more English cards: ${extraSets.map((s) => s[0]).join(", ")}.`);
+}
 
 // European cards are the same cards as the English ones, so only the names and the list of sets are needed
 const europe = {};
@@ -140,6 +161,27 @@ for (const lang of ["ko", "zh-tw"]) for (const [n, num, , dex] of extra[lang].ca
 }
 const dexName = (dex) => { const c = byDex.get(dex); return c ? [...c].sort((a, b) => b[1] - a[1])[0][0] : ""; };
 
+// Older Korean sets use other codes than the Japanese ones: [Korean code]: Japanese code, or part of the Japanese name if two sets share a code
+const ALIAS = { sm1plus: "SM1+", sm2plus: "SM2+", sm3plus: "SM3+", sm4plus: "SM4+", sm5plus: "SM5+", smxy: "The Best of XY", xy1x: "XY-Bx", xy1y: "XY-By", xy5g: "XY5-Bg", xy5t: "XY5-Bt", xy8b: "XY8-Bb", xy8r: "XY8-Br", xy11b: "XY11-Bb", xy11h: "XY11-Br",
+  bw1b: "Black Collection", bw1w: "White Collection", bw3h: "Hail Blizzard", bw3p: "Psycho Drive", bw5e: "Dragon Blade", bw5t: "Dragon Blast", bw6c: "Cold Flare", bw6f: "Freeze Bolt", bw8s: "Spiral Force", bw8v: "Thunder Knuckle" };
+const jpByNum = jpSets.map(() => new Map());
+for (const c of ordinaryFirst) { const k = plainNum(c[1].split("/")[0]), m = jpByNum[c[0]]; if (!m.has(k)) m.set(k, c); }
+// Finds the Japanese version of every card in a set. The Pokemon have to match, so a set that only shares a code never gets a wrong price.
+function pairUp(rows) {
+  const pairs = new Map(), bySet = new Map(); for (const r of rows) (bySet.get(r[0]) || bySet.set(r[0], []).get(r[0])).push(r);
+  for (const [code, list] of bySet) {
+    const want = (ALIAS[code] || code).toUpperCase(), groups = jpByNum.filter((_, n) => jpSets[n][1].toUpperCase() === want || (ALIAS[code] && jpSets[n][0].toUpperCase().includes(want)));
+    const options = [(r) => twinOf(code, r[3]), ...groups.map((m) => (r) => m.get(plainNum(r[3])))];
+    for (const find of options) {
+      let yes = 0, no = 0; const same = (r, t) => plainName(t[2]).toLowerCase().includes(dexName(r[7]).toLowerCase());
+      for (const r of list) { const t = find(r); if (t && dexName(r[7])) same(r, t) ? yes++ : no++; }
+      const mixed = no > yes * 0.15; if (mixed ? yes < 20 : yes < 5 && find !== options[0]) continue; // in a mixed set, only cards with the same Pokemon count
+      for (const r of list) if (!pairs.has(r)) { const t = find(r); if (t && (dexName(r[7]) ? same(r, t) : !mixed)) pairs.set(r, t); }
+    }
+  }
+  return pairs;
+}
+
 for (const lang of ["ko", "zh-tw", "zh-cn", "th", "id"]) {
   const sets = [], at = new Map(), cards = [], seen = new Set(), learned = new Map(), rows = [];
   // rows: [set code, set name, total, number, name, English name, picture address]
@@ -149,19 +191,20 @@ for (const lang of ["ko", "zh-tw", "zh-cn", "th", "id"]) {
     const info = new Map((await dexList(lang, "sets")).map((s) => [s.id, s]));
     for (const c of await dexList(lang, "cards")) if (!pocket(setOf(c))) rows.push([norm(setOf(c)), info.get(setOf(c))?.name || setOf(c), info.get(setOf(c))?.cardCount?.official || 0, c.localId, c.name, "", c.image?.replace("https://assets.tcgdex.net/", "") || 0, 0]);
   }
-  for (const r of rows) { const t = twinOf(r[0], r[3]); if (t) learned.set(r[4], plainName(t[2])); }
-  const shared = new Set(rows.filter((r) => twinOf(r[0], r[3])).map((r) => r[0])); // the same code can mean a different set, so only trust it if the cards match too
-  for (const [code, title, total, num, name, en, picture, dex] of rows) {
-    const twin = lang === "zh-cn" ? null : twinOf(code, num), key = code + "|" + plainNum(num); if (seen.has(key)) continue; seen.add(key);
+  const pairs = lang === "zh-cn" ? new Map() : pairUp(rows);
+  for (const r of rows) { const t = pairs.get(r); if (t) learned.set(r[4], plainName(t[2])); }
+  const shared = new Set(rows.filter((r) => pairs.has(r)).map((r) => r[0])); // the same code can mean a different set, so only trust it if the cards match too
+  for (const r of rows) {
+    const [code, title, total, num, name, en, picture, dex] = r, twin = pairs.get(r), key = code + "|" + plainNum(num); if (seen.has(key)) continue; seen.add(key);
     const group = code + "|" + total;
     if (!at.has(group)) { at.set(group, sets.length); sets.push([code, (shared.has(code) && japanSet.get(code.toUpperCase())) || title, total]); }
     const ending = (name.match(/ ?-?(VMAX|VSTAR|V|GX|EX|ex)$/) || [])[1];
-    const english = en || twin?.[2] || learned.get(name) || (dexName(dex) && dexName(dex) + (ending ? " " + ending : ""));
+    const english = en || twin?.[2].replace(/ \((Mirror|Reverse|Master Ball|Poke Ball)[^)]*\)/, "") || learned.get(name) || (dexName(dex) && dexName(dex) + (ending ? " " + ending : ""));
     // [set, number, name, English name (or ""), picture: a product number, or an address (or 0)]
     // Cards with a Japanese twin use its exact number, so the app can find its price
-    cards.push([at.get(group), twin ? twin[5].slice(twin[5].lastIndexOf("-") + 1) : num, name, english === name ? "" : english, twin?.[3] || picture]);
+    cards.push([at.get(group), twin?.[5] ? twin[5].slice(twin[5].lastIndexOf("-") + 1) : num, name, english === name ? "" : english, twin?.[3] || picture]);
   }
   asia[lang] = { sets, cards };
 }
-await writeFile(new URL("./lang-data.js", import.meta.url), "window.LANGS = " + JSON.stringify({ updated: new Date().toISOString(), europe, asia }) + ";\n");
+await writeFile(new URL("./lang-data.js", import.meta.url), "window.LANGS = " + JSON.stringify({ updated: new Date().toISOString(), extra: { sets: extraSets, cards: extraCards }, europe, asia }) + ";\n");
 console.log("Saved " + Object.entries(europe).map(([k, v]) => `${k} ${v.sets.length} sets`).concat(Object.entries(asia).map(([k, v]) => `${k} ${v.cards.length} cards`)).join(", ") + ".");

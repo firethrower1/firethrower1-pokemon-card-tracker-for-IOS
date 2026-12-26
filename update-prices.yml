@@ -17,5 +17,5 @@ jobs:
       - run: |
           git config user.name "price-bot"
           git config user.email "price-bot@users.noreply.github.com"
-          git add sealed-data.js
+          git add sealed-data.js japan-data.js lang-data.js
           git diff --cached --quiet || (git commit -m "Update sealed prices" && git push)

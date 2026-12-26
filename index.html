@@ -186,6 +186,7 @@ dialog::backdrop{background:#0b1022a6}
       <button data-mode="sealed" aria-pressed="false">ETBs, packs, boxes</button>
     </div>
     <input id="q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search">
+    <label id="lang-box">Language<select id="lang"></select></label>
     <p id="hint" class="soft" style="margin-top:8px"></p>
     <div id="hits" aria-live="polite"></div>
     <button class="btn" id="by-hand">Can't find it? Add it by hand</button>
@@ -286,8 +287,12 @@ function price(i) {
   const usd = i.usd != null ? i.usd / local.rates.USD : null;
   return eur ?? usd;
 }
-const priceNote = (i) => i.eur == null && i.usd == null ? "No market value found yet"
-  : `Ungraded market value from ${i.eur != null ? "Cardmarket" : "TCGplayer"}`;
+const priceNote = (i) => {
+  if (i.eur == null && i.usd == null) return "No market value found yet";
+  const lang = langOf(i.from || i.ref);
+  if (ASIA.includes(lang)) return `Guide price from the Japanese card. ${LANGS[lang]} ones can be worth a lot less.`;
+  return `Ungraded market value from ${i.eur != null ? "Cardmarket" : "TCGplayer"}` + (EUROPE.includes(lang) ? ", for all European languages together" : "");
+};
 const sum = (list) => list.reduce((t, i) => t + (price(i) ?? 0) * i.qty, 0);
 
 const nice = (s) => s.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -344,7 +349,7 @@ async function refreshPrices(force) {
     while (refs.length) {
       const ref = refs.shift();
       try {
-        for (const f of finishes(await json(`${API}/cards/${encodeURIComponent(ref)}`))) local.prices[ref + "|" + f.id] = { eur: f.eur, usd: f.usd, at: Date.now() };
+        for (const f of await versions(ref)) local.prices[ref + "|" + f.id] = { eur: f.eur, usd: f.usd, at: Date.now() };
       } catch { failed++; }
     }
   }));
@@ -562,6 +567,32 @@ function cardBook() {
     });
   })().catch((e) => { bookPromise = null; throw e; }));
 }
+/* Japanese cards come from their own file, because it has their English names. It's big, so it only loads when it's needed. */
+let japanPromise; const japanById = new Map();
+function loadJapan() {
+  return (japanPromise ??= new Promise((ok, no) => {
+    const s = document.createElement("script"); s.src = "japan-data.js"; s.onload = ok; s.onerror = () => { japanPromise = null; no(new Error("japan-data.js is missing")); }; document.head.append(s);
+  }).then(() => window.JAPAN.cards.map(([n, num, name, product, usd, link]) => {
+    const [set, code] = window.JAPAN.sets[n], local = num.split("/")[0], total = Number((num.match(/\/(\d+)/) || [])[1]) || 0;
+    const c = { id: link ? "ja:" + link : "jp:" + product, localId: local, num, name, image: "", pic: sealedImg(product), usd, jp: true,
+      set: { id: code.toLowerCase(), name: `${set} (Japanese)`, cardCount: { official: total } }, key: numKey(local), text: plain(`${name} ${set} ${code} japanese`) };
+    japanById.set(c.id, c); return c;
+  })));
+}
+// Every version of a card with its prices. "ja:" cards are in the Cardmarket database, and "jp:" ones only have a US price.
+async function versions(ref) {
+  const lang = langOf(ref);
+  if (lang !== "ja") { // European cards share the English card's price
+    const card = await json(`${API.replace(/en$/, ASIA.includes(lang) ? lang : "en")}/cards/${encodeURIComponent(rawId(ref))}`);
+    return Object.assign(finishes(card), { dex: card.dexId?.[0] ?? null });
+  }
+  await loadJapan(); const c = japanById.get(ref), plainOne = [{ id: "std", label: "Standard", eur: null, usd: c?.usd ?? null }];
+  if (ref.startsWith("jp:")) return plainOne;
+  const card = await json(`${API.replace(/en$/, "ja")}/cards/${encodeURIComponent(ref.slice(3))}`), f = finishes(card);
+  f.dex = card.dexId?.[0] ?? null;
+  if (c && f.every((x) => x.eur == null && x.usd == null)) f[0].usd = c.usd;
+  return f.length ? f : plainOne;
+}
 async function cached(path) {
   if (!window.caches) return json(API + path);
   const box = await caches.open("carddex-1");
@@ -576,11 +607,58 @@ async function cached(path) {
 // "004" and "4" are the same card number, and so are "TG05" and "TG5".
 const numKey = (s) => String(s).toUpperCase().replace(/([A-Z]*)0*(\d+)/, "$1$2");
 
-async function findCards(text) {
-  const book = await cardBook();
+/* ---------- languages ----------
+   European cards are the English cards with other names. Asian cards (apart from Japanese) have their own lists. */
+const LANGS = { best: "Best match", en: "English", ja: "Japanese", fr: "French", de: "German", es: "Spanish", it: "Italian", pt: "Portuguese",
+  ko: "Korean", "zh-tw": "Traditional Chinese", "zh-cn": "Simplified Chinese", th: "Thai", id: "Indonesian" };
+const EUROPE = ["fr", "de", "es", "it", "pt"], ASIA = ["ko", "zh-tw", "zh-cn", "th", "id"];
+const langOf = (ref) => { const m = /^([a-z]{2}(?:-[a-z]{2})?):/.exec(ref || ""); return !m ? "en" : m[1] === "jp" ? "ja" : m[1]; };
+const rawId = (ref) => ref.replace(/^[a-z-]+:/, "");
+let langPromise; const books = {}, foundCards = new Map();
+const loadLangs = () => (langPromise ??= new Promise((ok, no) => {
+  const s = document.createElement("script"); s.src = "lang-data.js"; s.onload = () => ok(window.LANGS); s.onerror = () => { langPromise = null; no(new Error("lang-data.js is missing")); }; document.head.append(s);
+}));
+async function bookOf(lang) {
+  if (lang === "en") return cardBook();
+  if (lang === "ja") return loadJapan();
+  if (books[lang]) return books[lang];
+  const data = await loadLangs(), label = LANGS[lang];
+  if (EUROPE.includes(lang)) {
+    const e = data.europe[lang], sets = new Set(e.sets);
+    return (books[lang] = (await cardBook()).filter((c) => sets.has(c.set.id)).map((c) => {
+      const name = e.odd[c.id] || e.names[c.name] || c.name;
+      return { ...c, id: lang + ":" + c.id, name, alt: name === c.name ? "" : c.name, image: c.image?.replace("/en/", `/${lang}/`), twin: c, set: { ...c.set, name: `${c.set.name} (${label})` },
+        text: plain(`${name} ${c.name} ${c.set.name} ${c.set.id} ${label}`) };
+    }));
+  }
+  const a = data.asia[lang];
+  await loadJapan().catch(() => []);
+  return (books[lang] = a.cards.map(([n, num, local, en, picture]) => {
+    const [set, title, total] = a.sets[n];
+    return { id: `${lang}:${set}-${num}`, localId: num, num: total && /^\d+$/.test(num) ? `${num}/${String(total).padStart(3, "0")}` : num, name: en || local, alt: en && en !== local ? local : "", image: "",
+      pic: typeof picture === "number" ? (picture ? sealedImg(picture) : "") : `https://assets.tcgdex.net/${picture}/low.webp`, own: true, twin: japanById.get(`ja:${set}-${num}`),
+      set: { id: set.toLowerCase(), name: `${title} (${label})`, cardCount: { official: total } }, key: numKey(num), text: plain(`${local} ${en} ${title} ${set} ${label}`) };
+  }));
+}
+async function findCards(text, lang) {
+  if (lang !== "best") return match(text, await bookOf(lang));
+  // Best match: English and Japanese first. Another language is only added if it's what you typed, or the number fits nothing else.
+  const main = match(text, [...(await cardBook()), ...(await loadJapan().catch(() => []))]);
+  let data; try { data = await loadLangs(); } catch { return main; }
+  const { words } = main, more = [], fits = (c) => words.every((w) => c.text.includes(w));
+  for (const l of EUROPE) if (words.some((w) => w.length > 2) && Object.entries(data.europe[l].names).some(([en, name]) => words.some((w) => w.length > 2 && plain(name).includes(w) && !plain(en).includes(w)))) {
+    const r = match(text, await bookOf(l)); if (!r.loose) more.push(...r.list.filter((c) => !fits(c.twin)));
+  }
+  if (words.length || main.total) for (const l of ASIA) {
+    const r = match(text, await bookOf(l)); if (!r.note && !r.loose) more.push(...r.list.filter((c) => !c.twin || (words.length && !fits(c.twin))));
+  }
+  if (!more.length) return main;
+  return { note: "", list: main.note ? more : main.loose ? [...more, ...main.list] : [...main.list, ...more] };
+}
+function match(text, book) {
   const m = text.match(/([a-z]*\d+[a-z]?)\s*\/\s*[a-z]*(\d+)/i);
   let num = m && numKey(m[1]), total = m && Number(m[2]), asText = [];
-  let words = plain(m ? text.replace(m[0], " ") : text).split(/\s+/).filter(Boolean);
+  let words = plain(m ? text.replace(m[0], " ") : text).split(m ? /\s+/ : /[\s/]+/).filter(Boolean);
   if (!m) {
     const at = words.findLastIndex((w) => /^[a-z]{0,5}\d+[a-z]?$/.test(w));
     const known = at >= 0 && words.length === 1 && book.some((c) => c.set.id === words[0]);
@@ -591,19 +669,19 @@ async function findCards(text) {
     }
   }
   let list = num ? book.filter((c) => c.key === num) : book;
-  let note = "";
+  let note = "", loose = false;
   if (total) {
     const exact = list.filter((c) => c.set.cardCount.official === total);
-    const loose = exact.length ? exact : list.filter((c) => c.set.cardCount.total === total);
-    if (loose.length) list = loose;
-    else note = `No set has exactly ${total} cards, so here is every number ${m[1]}.`;
+    const close = exact.length ? exact : list.filter((c) => c.set.cardCount.total === total);
+    if (close.length) list = close;
+    else note = `Nothing here is numbered ${m[0].replace(/\s/g, "")}, so here is every number ${m[1]}.`;
   }
   const named = list.filter((c) => words.every((w) => c.text.includes(w)));
   // Codes printed beside the number (like "MEW 199/165") are not always in the database, so ignore them if they match nothing.
-  if (named.length || asText.length || !num) list = [...new Set([...named, ...asText])];
+  if (named.length || asText.length || !num) list = [...new Set([...named, ...asText])]; else loose = words.length > 0;
   const first = words[0] || "";
   const score = (c) => (first && plain(c.name).startsWith(first) ? 0 : 1);
-  return { note, list: list.map((c, n) => [score(c), -n, c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]) };
+  return { note, loose, words, total, list: list.map((c, n) => [score(c), c.jp || c.own ? n : -n - 1e6, c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]) };
 }
 function findSealed(text) {
   const words = plain(text).replace(/\betbs?\b/g, "elite trainer box").replace(/\b(pack|box|tin|bundle|blister)e?s\b/g, "$1").split(/[^a-z0-9&]+/).filter(Boolean);
@@ -615,16 +693,18 @@ function findSealed(text) {
 const sealedImg = (id) => `https://tcgplayer-cdn.tcgplayer.com/product/${id}_200w.jpg`;
 // Only load pictures from the two card sites, because other people's cards arrive over the internet.
 const safeImg = (u) => /^https:\/\/(assets\.tcgdex\.net|tcgplayer-cdn\.tcgplayer\.com)\//.test(u) ? u : "";
+// Some pictures are missing in other languages, so try the English one before giving up
+function noPic(el) { const next = el.src.replace(/(assets\.tcgdex\.net\/)(fr|de|es|it|pt)\//, "$1en/"); if (next === el.src) el.remove(); else el.src = next; }
 const pic = (img, name, box, extra = "") => `<div class="pic${box ? " box" : ""}"><span>${esc(name)}</span>${
-  safeImg(img) ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ""}${extra}</div>`;
+  safeImg(img) ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="noPic(this)">` : ""}${extra}</div>`;
 
 let mode = "card", searchRun = 0, searchTimer;
 const HINTS = {
-  card: ["199/165", "Type the number from the bottom of the card, like 199/165 or TG12/TG30. A name works too."],
+  card: ["199/165", "Type the number from the bottom of the card, like 199/165 or TG12/TG30. A name works too, in any language."],
   sealed: ["151 etb", "Type the set and what it is, like “151 etb” or “surging sparks pack”."],
 };
 function setMode(m) {
-  mode = m;
+  mode = m; $("#lang-box").hidden = m !== "card";
   document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === m));
   $("#q").placeholder = HINTS[m][0]; $("#hint").textContent = HINTS[m][1]; search();
 }
@@ -640,18 +720,20 @@ async function search() {
   }
   if (!bookReady) box.innerHTML = `<p class="empty soft">Getting the card list. This takes a few seconds the first time.</p>`;
   try {
-    const { list, note } = await findCards(text);
+    const { list, note } = await findCards(text, $("#lang").value);
     bookReady = true;
     if (run !== searchRun) return;
+    foundCards.clear(); for (const c of list.slice(0, 40)) foundCards.set(c.id, c);
     box.innerHTML = (note ? `<p class="soft" style="margin-top:12px">${esc(note)}</p>` : "") + list.slice(0, 40).map((c) =>
-      `<button class="hit" data-card="${esc(c.id)}">${pic(c.image && c.image + "/low.webp", c.localId)}
-      <div><b>${esc(c.name)}</b><span class="soft">${esc(c.set.name)}, ${esc(numText(c))}</span></div></button>`).join("") + more(list, 40);
+      `<button class="hit" data-card="${esc(c.id)}">${pic(c.pic || c.image && c.image + "/low.webp", c.localId)}
+      <div><b>${esc(c.name)}</b><span class="soft">${esc([c.alt, c.set.name, numText(c)].filter(Boolean).join(", "))}</span></div></button>`).join("") + more(list, 40);
   } catch {
     if (run === searchRun) box.innerHTML = `<p class="empty">Couldn't reach the card list. Check your internet, then search again.</p>`;
   }
 }
 let bookReady = false;
 function numText(c) {
+  if (c.num) return c.num;
   const total = c.set.cardCount?.official, [, letters, digits] = c.localId.match(/^([A-Z]*)(\d+)$/) || [];
   if (!total || !digits || /promo/i.test(c.set.name)) return c.localId; // promo cards have no "/total" printed on them
   return `${c.localId}/${letters}${String(total).padStart(letters ? 0 : digits.length, "0")}`;
@@ -689,6 +771,10 @@ function rememberPosts() { const on = ticked(); if (myGroups().length) local.don
 async function openCard(id) {
   show(`<p class="empty soft">Getting the price…</p>`);
   try {
+    if (langOf(id) !== "en") {
+      const v = await versions(id), c = foundCards.get(id);
+      return addSheet({ kind: "card", ref: id, name: c.name, set: c.set.name, num: numText(c), img: c.pic || (c.image ? c.image + "/low.webp" : ""), dex: v.dex ?? null }, v);
+    }
     const c = await json(`${API}/cards/${encodeURIComponent(id)}`), f = finishes(c);
     const shop = f.find((x) => x.product);
     addSheet({ kind: "card", ref: c.id, name: c.name, set: c.set.name, num: numText(c), img: c.image ? c.image + "/low.webp" : shop ? sealedImg(shop.product) : "", dex: c.dexId?.[0] ?? null }, f);
@@ -699,11 +785,11 @@ function openSealed(id) {
   addSheet({ kind: "sealed", ref: String(s[0]), group: s[5], name: s[1], set: s[2], type: s[3], num: "", img: sealedImg(s[0]) }, [{ id: "std", label: s[3], eur: null, usd: s[4] }]);
 }
 function addSheet(base, f) {
-  show(`${cardTop({ ...base, ...f[0], ref: "" })}
+  show(`${cardTop({ ...base, ...f[0], ref: "", from: base.ref })}
     ${f.length > 1 ? `<label>Which version?<select name="v">${f.map((x, n) => `<option value="${n}">${esc(x.label)}: ${esc(money(price(x)))}</option>`).join("")}</select></label>` : ""}
     ${stepper(1)}${postBoxes(wasOn)}<button class="btn main" id="do-add">Add to my collection</button>${googleBtn(base)}${closeBtn()}`);
   const chosen = () => f[$("[name=v]", dlg)?.value ?? 0];
-  $("[name=v]", dlg)?.addEventListener("change", () => { $(".price", dlg).textContent = money(price(chosen())); $(".note", dlg).textContent = priceNote(chosen()); });
+  $("[name=v]", dlg)?.addEventListener("change", () => { $(".price", dlg).textContent = money(price(chosen())); $(".note", dlg).textContent = priceNote({ ...chosen(), from: base.ref }); });
   $("#do-add").onclick = () => { const v = chosen(); addItem({ ...base, vid: v.id, variant: v.label, eur: v.eur, usd: v.usd, qty: readQty(), posts: rememberPosts() }); };
 }
 function handSheet() {
@@ -1159,6 +1245,8 @@ document.addEventListener("change", (e) => {
   if (e.target.id === "kind") { kind = e.target.value; e.target.blur(); render(); }
   if (e.target.id === "sort") { sort = e.target.value; e.target.blur(); render(); }
 });
+$("#lang").innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+$("#lang").addEventListener("change", search);
 $("#q").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(search, 180); });
 $("#q").addEventListener("keydown", async (e) => {
   if (e.key !== "Enter") return;

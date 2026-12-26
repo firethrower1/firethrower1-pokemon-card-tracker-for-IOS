@@ -6,5 +6,5 @@ window.CONFIG = {
   // Project settings > General > Web API key. Firebase designs this key to be public.
   apiKey: "AIzaSyANINIG5Cbp5MBveFEB7-fAyb6fz993hRs",
   // Your Cloudflare Worker's address, like "https://card-dex.you.workers.dev". Leave empty for no notifications.
-  push: "",
+  push: "https://card-dex-notify.firethrower323.workers.dev",
 };

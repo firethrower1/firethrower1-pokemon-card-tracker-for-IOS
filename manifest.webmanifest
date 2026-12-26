@@ -1,0 +1,10 @@
+{
+  "name": "Card Dex",
+  "short_name": "Card Dex",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e8edf3",
+  "theme_color": "#e8edf3",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}

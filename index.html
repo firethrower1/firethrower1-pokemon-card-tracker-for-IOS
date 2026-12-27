@@ -88,6 +88,19 @@ label>select,label>input{margin-top:4px;font-weight:400}
 .bar h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:#ffffffa8;font-weight:700}
 .chat{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:12px 0;border-bottom:1px solid var(--line)}
+.tag{display:inline-block;margin:5px 6px 0 0;padding:2px 10px;border-radius:999px;background:var(--ink);color:var(--sheet);font-size:14px;font-weight:600}
+#tags:empty{display:none}
+#tags .tag{background:#141d38;color:#fff}
+.cam{position:relative;height:min(56vh,520px);margin-top:12px;border-radius:14px;overflow:hidden;background:#0c1122}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam-frame{position:absolute;top:50%;left:50%;height:92%;max-width:92%;aspect-ratio:63/88;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px rgb(12 17 34/.55)}
+#cam-say{text-align:center;font-weight:600;margin-top:12px}
+.goals{list-style:none;margin:0;padding:0}
+.goal{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.goal>div{flex:1;min-width:0}.goal b,.goal div .soft{display:block}
+.goal progress{width:100%;height:8px;margin-top:6px;accent-color:var(--ink)}
+.medal{width:44px;height:44px;flex:none;border-radius:50%;background:var(--sleeve);display:grid;place-items:center;font-size:22px}
+.goal.on .medal{background:linear-gradient(115deg,#ffd6e8,#d9ccff 35%,#bfe6ff 65%,#c9f7e0);color:#141d38}
 .chat .who{display:flex;gap:12px;align-items:center;text-align:left;flex:1;min-width:0;min-height:48px}
 .chat .who>div:not(.face),.chat>div:not(.face){flex:1;min-width:0}
 .chat b,.chat .soft{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -170,6 +183,7 @@ dialog::backdrop{background:#0b1022a6}
   <div class="bar"><button id="back" hidden>Back</button><h1 id="who">Card Dex</h1><button id="act" hidden></button></div>
   <div id="total"></div>
   <p id="counts"></p>
+  <div id="tags"></div>
 </div></header>
 
 <main>
@@ -188,6 +202,7 @@ dialog::backdrop{background:#0b1022a6}
       <button data-mode="sealed" aria-pressed="false">ETBs, packs, boxes</button>
     </div>
     <input id="q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search">
+    
     <label id="lang-box">Language<select id="lang"></select></label>
     <p id="hint" class="soft" style="margin-top:8px"></p>
     <div id="hits"></div>
@@ -213,6 +228,7 @@ dialog::backdrop{background:#0b1022a6}
 <script src="config.js"></script>
 <script src="sealed-data.js"></script>
 <script src="shops-data.js"></script>
+<script src="pokemon-data.js"></script>
 <script src="cube.js"></script>
 <script>
 "use strict";
@@ -261,7 +277,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const local = read("dex-local", { rates: { EUR: 1.19, USD: 1.28 }, ratesAt: 0, prices: {} });
 let session = ONLINE ? read("dex-session", {}) : { uid: "solo", name: "You" };
 let me, chats;
-function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); me.wish ??= {}; chats = read("dex-chats-" + session.uid, {}); }
+function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); me.wish ??= {}; me.got ??= {}; chats = read("dex-chats-" + session.uid, {}); }
 loadUser();
 function save() {
   if (!session.uid) return;
@@ -286,6 +302,7 @@ function groupCards(gid) {
 }
 const groupPeople = (gid) => Object.entries({ [session.uid]: { name: session.name, joined: 0 }, ...chats[gid]?.members })
   .map(([id, m]) => ({ id, name: String(m.name), joined: m.joined, pic: id === session.uid ? me.profile?.pic : m.pic,
+    got: id === session.uid ? Object.keys(me.got) : String(m.got || "").split(","),
     wish: (id === session.uid ? myWish() : Object.values(m.wish || {}).filter((i) => typeof i?.name === "string")).map((i) => ({ ...i, by: id })) }));
 const groupName = (gid) => chats[gid]?.name || me.groups[gid]?.name || "Group";
 
@@ -417,6 +434,7 @@ function mergeMine(remote) {
   for (const [id, r] of Object.entries(remote?.cards || {})) if (r?.updated && !(me.cards[id]?.updated >= r.updated)) me.cards[id] = r;
   for (const [id, r] of Object.entries(remote?.groups || {})) if (r?.updated && !(me.groups[id]?.updated >= r.updated)) me.groups[id] = r;
   for (const [id, r] of Object.entries(remote?.wish || {})) if (r?.updated && !(me.wish[id]?.updated >= r.updated)) me.wish[id] = r;
+  for (const [id, at] of Object.entries(remote?.got || {})) if (!(me.got[id] <= at)) me.got[id] = at;
   tidyWish();
   me.shops = remote?.shops || {};
   if (remote?.profile?.updated > (me.profile?.updated || 0)) me.profile = remote.profile;
@@ -437,6 +455,7 @@ function sync() {
         const o = remote[box]?.[id];
         if (!o || r.updated > o.updated || (r.priced || 0) > (o.priced || 0)) patch[`${box}/${id}`] = r;
       }
+      for (const [id, at] of Object.entries(me.got)) if (!remote.got?.[id]) patch["got/" + id] = at;
       if (me.profile && me.profile.updated > (remote.profile?.updated || 0)) patch.profile = me.profile;
       if (Object.keys(patch).length) await db("users/" + uid0, "PATCH", patch);
       for (const g of myGroups()) await syncGroup(g.id, uid0);
@@ -471,9 +490,10 @@ async function syncGroup(gid, uid0) {
   for (const i of myCards()) { const o = theirs[i.id]; if (!o || JSON.stringify(sorted(wire(i, gid))) !== JSON.stringify(sorted(o))) patch[`cards/${uid0}/${i.id}`] = wire(i, gid); }
   for (const id of Object.keys(theirs)) if (!me.cards[id] || me.cards[id].deleted) patch[`cards/${uid0}/${id}`] = null;
   const seat = chats[gid].members[uid0], myPic = me.profile?.pic || null;
-  // Your wishlist sits beside your name and picture, so everyone in the group can see it
+  const got = Object.keys(me.got).sort().join(",");
+  // Your wishlist and achievements sit beside your name and picture, so everyone in the group can see it
   const wish = Object.fromEntries(myWish().map((i) => [i.id, wire(i)])), flat = (w) => JSON.stringify(sorted(w || {}).map(([k, i]) => [k, sorted(i)]));
-  if ((seat.pic || null) !== myPic || flat(seat.wish) !== flat(wish)) { patch[`members/${uid0}`] = { name: session.name, joined: seat.joined, pic: myPic, wish }; }
+  if ((seat.pic || null) !== myPic || flat(seat.wish) !== flat(wish) || (seat.got || "") !== got) { patch[`members/${uid0}`] = { name: session.name, joined: seat.joined, pic: myPic, wish, got: got || null }; }
   if (Object.keys(patch).length) {
     patch.stamp = Date.now();
     const news = myCards().some((i) => i.posts?.[gid] && i.posts[gid] !== theirs[i.id]?.posted);
@@ -682,7 +702,34 @@ async function bookOf(lang) {
     asiaById.set(c.id, c); return c;
   }));
 }
+// Collectors' own words: nicknames ("bubble mew"), cameos ("cameo flareon"), "eeveelutions", and short names like "zard"
+const SLANG = { zard: "charizard", ttar: "tyranitar", tina: "giratina", pika: "pikachu", dnite: "dragonite" };
+const baseRef = (c) => EUROPE.includes(langOf(c.id)) ? rawId(c.id) : ASIA.includes(langOf(c.id)) ? c.twin?.id : c.id;
+const listOf = async (lang) => lang === "best" ? [...(await bookOf("en")), ...(await loadJapan().catch(() => []))] : bookOf(lang);
 async function findCards(text, lang) {
+  const q = flatName(text).trim();
+  if (/\bcameos?\b/.test(q)) {
+    const rest = q.split(" ").filter((w) => !/^(cameos?|cards?|pokemon|of|with|in|the|a)$/.test(w)).join(" "), exact = dexNames.find(([n]) => ` ${rest} `.includes(n));
+    const who = !rest ? [] : exact ? [exact[1]] : dexNames.filter(([n]) => n.startsWith(" " + rest)).map((x) => x[1]);
+    const ids = new Set((rest ? who : Object.keys(DEX.cameos || {})).flatMap((d) => (DEX.cameos?.[d] || "").split(","))), list = (await listOf(lang)).filter((c) => ids.has(baseRef(c)));
+    const name = who.length === 1 ? DEX.names[who[0] - 1] : "another Pokémon";
+    return { note: list.length ? `${name} is hiding in the picture on these cards.` : `No cameo cards found for ${rest}. Type a Pokémon's English name after “cameo”.`, list };
+  }
+  let nick = q.length < 4 ? [] : (DEX.nicknames || []).filter(([names]) => names.some((n) => flatName(n).trim().startsWith(q) || ` ${q} `.includes(flatName(n))));
+  const exactly = nick.filter(([names]) => names.some((n) => ` ${q} `.includes(flatName(n)))); if (exactly.length) nick = exactly;
+  if (nick.length) {
+    const ids = new Set(nick.flatMap((n) => n[1])), cards = (await listOf(lang)).filter((c) => ids.has(baseRef(c)));
+    const full = nick.some(([names]) => names.some((n) => ` ${q} `.includes(flatName(n))));
+    if (cards.length && full) return { note: `Collectors call ${cards.length > 1 ? "these" : "this"} “${nick[0][0][0]}”.`, list: cards };
+    if (cards.length) { const r = await lookCards(text, lang), ids = new Set(cards.map((c) => c.id)); return r.note || r.loose ? { note: "", list: cards } : { ...r, list: [...cards, ...r.list.filter((c) => !ids.has(c.id))] }; }
+  }
+  if (/\beeveelutions?\b/.test(q)) {
+    const rest = q.replace(/\beeveelutions?\b/, "").trim().split(" ").filter(Boolean);
+    return { note: "", list: (await listOf(lang)).filter((c) => /\b(eevee|vaporeon|jolteon|flareon|espeon|umbreon|leafeon|glaceon|sylveon)\b/i.test(c.text) && rest.every((w) => c.text.includes(w))) };
+  }
+  return lookCards(text.replace(/t-tar/i, "ttar").replace(/[a-z]+/gi, (w) => SLANG[w.toLowerCase()] || w), lang);
+}
+async function lookCards(text, lang) {
   if (lang !== "best") return match(text, await bookOf(lang));
   // Best match: English and Japanese first. Another language is only added if it's what you typed, or the number fits nothing else.
   const main = match(text, [...(await bookOf("en")), ...(await loadJapan().catch(() => []))]);
@@ -903,6 +950,140 @@ function addSheet(base, f) {
   if ($("#do-wish")) $("#do-wish").onclick = () => { const v = chosen(); dlg.close(); flipWish(base, { vid: v.id, variant: v.label, eur: v.eur ?? null, usd: v.usd ?? null }); };
   $("#do-add").onclick = () => { const v = chosen(); addItem({ ...base, vid: v.id, variant: v.label, eur: v.eur, usd: v.usd, qty: readQty(), posts: rememberPosts() }); };
 }
+/* ---------- tags and achievements ---------- */
+const DEX = window.DEX || { names: [], family: [], goals: [] }, flatName = (s) => ` ${String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+const dexNames = DEX.names.map((n, i) => [flatName(n), i + 1]).sort((a, b) => b[0].length - a[0].length), dexSeen = new Map();
+// Which Pokemon is on a card: its Pokedex number if we have it, otherwise worked out from its name
+function dexOf(i) {
+  if (i.kind !== "card") return 0;
+  if (i.dex) return i.dex;
+  if (!dexSeen.has(i.name)) { const n = flatName(i.name); dexSeen.set(i.name, dexNames.find(([x]) => n.includes(x))?.[1] || 0); }
+  return dexSeen.get(i.name);
+}
+function families(list) { // evolution family -> how many cards
+  const f = new Map(); for (const i of list) { const d = dexOf(i), k = DEX.family[d - 1]; if (k) f.set(k, (f.get(k) || 0) + i.qty); }
+  return [...f].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+}
+const langCount = (list) => new Set(list.filter((i) => i.kind === "card" && !i.byHand).map((i) => langOf(i.ref))).size;
+function tagsOf(list) { // up to three, from what you have most of
+  const tags = families(list).filter(([, n]) => n >= 5).slice(0, 2).map(([k, n]) => `${DEX.names[k - 1]} ${n >= 100 ? "master" : n >= 20 ? "collector" : "fan"}`);
+  if (cardCount(list, "sealed") >= 10) tags.push("Sealed collector"); else if (langCount(list) >= 4) tags.push("World collector");
+  return tags;
+}
+const tagRow = (list) => tagsOf(list).map((t) => `<span class="tag">${esc(t)}</span>`).join("");
+let rareSets;
+function rarity(ref) {
+  if (!window.LANGS?.rare) return "";
+  rareSets ??= new Map(Object.entries(window.LANGS.rare).flatMap(([tier, refs]) => refs.split(",").map((r) => [r, tier])));
+  return rareSets.get(EUROPE.includes(langOf(ref)) ? rawId(ref) : ref) || "";
+}
+function tally() {
+  const list = myCards(), cards = list.filter((i) => i.kind === "card"), dex = new Set(cards.map(dexOf).filter(Boolean)), has = (...n) => n.filter((x) => dex.has(x)).length;
+  const count = (f) => cards.filter(f).reduce((n, i) => n + i.qty, 0), tier = (t) => count((i) => rarity(i.ref) === t);
+  return { cards: cardCount(list, "card"), sealed: cardCount(list, "sealed"), species: dex.size, kanto: [...dex].filter((d) => d <= 151).length, sir: tier("sir"), ir: tier("ir"), gold: tier("gold"), shiny: tier("shiny"),
+    power: count((i) => /(\b|-)(ex|gx|v|vmax|vstar)\b/i.test(i.name)), promo: count((i) => /promo/i.test(i.set)), vintage: count((i) => /^(base[1-6]|basep|gym\d|neo\d|PMCG\d)-/.test(rawId(i.ref || "")) || /shadowless/i.test(i.set)),
+    etb: list.filter((i) => i.kind === "sealed" && /elite trainer box/i.test(i.name + " " + i.type)).length, value: Math.floor(sum(list)), best: Math.floor(Math.max(0, ...cards.map((i) => price(i) || 0))), langs: langCount(list),
+    eevees: has(133, 134, 135, 136, 196, 197, 470, 471, 700), starters: has(1, 4, 7), birds: has(144, 145, 146), family: families(list)[0]?.[1] || 0, groups: ONLINE ? myGroups().length : 0, posts: list.some((i) => Object.keys(i.posts || {}).length) ? 1 : 0, wishes: myWish().length, cubes: me.got.cube ? 1 : 0 };
+}
+let awardTimer;
+const awardSoon = () => { clearTimeout(awardTimer); awardTimer = setTimeout(award, 1500); };
+function award(bonus) { // once you have one, you keep it
+  if (!session.uid) return;
+  const t = tally(), fresh = DEX.goals.filter(([id, , , stat, need]) => !me.got[id] && (t[stat] >= need || id === bonus)); if (!fresh.length) return;
+  for (const [id] of fresh) me.got[id] = Date.now();
+  save(); render(); queueSync(); toast(fresh.length === 1 ? `Achievement unlocked: ${fresh[0][1]}` : `${fresh.length} achievements unlocked`);
+}
+function achievements(got, mine) {
+  const done = new Set(got), t = mine ? tally() : {}, n = DEX.goals.filter((g) => done.has(g[0])).length;
+  const row = ([id, name, text, stat, need]) => { const on = done.has(id), at = Math.min(need, t[stat] || 0);
+    return `<li class="goal${on ? " on" : ""}"><span class="medal" aria-hidden="true">${on ? "★" : ""}</span><div><b>${esc(name)}</b><span class="soft">${esc(text)}</span>${!on && mine && need > 1 ? `<progress max="${need}" value="${at}" aria-label="${at} of ${need}"></progress>` : ""}</div>${on ? `<span class="soft">Done</span>` : mine && need > 1 ? `<span class="soft">${at} / ${need}</span>` : ""}</li>`; };
+  return `<h2 style="margin:16px 0 4px">${n} of ${DEX.goals.length} unlocked</h2><ul class="goals">${[...DEX.goals].sort((a, b) => done.has(b[0]) - done.has(a[0])).map(row).join("")}</ul>`;
+}
+
+/* ---------- scanning a card ----------
+   Takes a photo, reads the number and the name off it on this device, and searches for them. The photo is never sent anywhere. */
+const TIP = "Make sure the card is well lit, flat and fills the frame";
+let camera = null, reader = null;
+function loadReader() { // the text reader is about 6 MB, so it's only fetched the first time you scan
+  return (reader ??= new Promise((ok, no) => {
+    const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; s.integrity = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F"; s.crossOrigin = "anonymous";
+    s.onload = () => Tesseract.createWorker("eng").then(ok, no); s.onerror = no; document.head.append(s);
+  }).catch((e) => { reader = null; throw e; }));
+}
+function closeCamera() { if (!camera) return; clearInterval(camera.timer); camera.stream.getTracks().forEach((t) => t.stop()); camera = null; }
+async function openCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) return toast("This browser can't use the camera");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } } }); }
+  catch (e) { return show(`<h2>Card Dex can't use the camera</h2><p style="margin-top:8px">${e.name === "NotAllowedError" ? "Allow the camera for this site in your phone's settings, then try again." : "No camera was found, or another app is using it."}</p>${closeBtn("OK")}`); }
+  show(`<h2>Scan a card</h2><div class="cam"><video playsinline muted autoplay></video><div class="cam-frame"></div></div><p id="cam-say" role="status">${TIP}</p>
+    <button class="btn main" id="snap">Take picture</button><button class="btn" id="torch" hidden>Turn the light on</button>${closeBtn()}`);
+  const video = $("video", dlg), track = stream.getVideoTracks()[0]; video.srcObject = stream; video.play().catch(() => {});
+  $("#torch").hidden = !track.getCapabilities?.().torch;
+  camera = { stream, video, track, busy: false, timer: setInterval(() => { // warn when it's too dark
+    if (!camera || camera.busy || !video.videoWidth) return;
+    const c = photo(40, 56), d = c.getContext("2d").getImageData(0, 0, 40, 56).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+    $("#cam-say").textContent = sum / (40 * 56 * 3) < 45 ? "It's too dark. Find more light" : TIP;
+  }, 700) };
+  loadReader().catch(() => {});
+}
+async function flipTorch() { camera.torch = !camera.torch; await camera.track.applyConstraints({ advanced: [{ torch: camera.torch }] }).catch(() => {}); $("#torch").textContent = camera.torch ? "Turn the light off" : "Turn the light on"; }
+// The part of the picture inside the frame. The frame is as tall as the view allows, with the shape of a card.
+function photo(w, h) {
+  const v = camera.video, box = v.getBoundingClientRect(), f = $(".cam-frame").getBoundingClientRect(), k = Math.max(box.width / v.videoWidth, box.height / v.videoHeight); // the video covers its box
+  const x = (f.x - box.x - (box.width - v.videoWidth * k) / 2) / k, y = (f.y - box.y - (box.height - v.videoHeight * k) / 2) / k, c = document.createElement("canvas");
+  c.width = w || Math.round(f.width / k); c.height = h || Math.round(f.height / k); c.getContext("2d").drawImage(v, x, y, f.width / k, f.height / k, 0, 0, c.width, c.height); return c;
+}
+async function snap() {
+  if (!camera || camera.busy) return;
+  camera.busy = true; const say = $("#cam-say"), b = $("#snap"); b.disabled = true; const card = photo(); camera.video.pause();
+  say.textContent = "Reading the card…";
+  try {
+    const q = await readCard(card); if (!camera) return;
+    if (q) { dlg.close(); $("#lang").value = "best"; $("#q").value = q; await search(); $("#q").blur(); return toast("Check the number, then tap your card"); }
+    say.textContent = `Couldn't read that one. ${TIP}`;
+  } catch { if (camera) say.textContent = "The card reader couldn't load. Check your internet and try again."; }
+  if (camera) { b.disabled = false; camera.video.play(); setTimeout(() => { if (camera) camera.busy = false; }, 4000); b.onclick = () => { if (camera) camera.busy = false; }; }
+}
+// Cuts out a strip, makes it big and grey, and stretches the contrast so small print is easier to read
+function strip(card, x, y, w, h, wide, flip) {
+  const c = document.createElement("canvas"); c.width = wide; c.height = Math.round((wide * h * card.height) / (w * card.width)); const g = c.getContext("2d", { willReadFrequently: true });
+  g.imageSmoothingQuality = "high"; g.drawImage(card, x * card.width, y * card.height, w * card.width, h * card.height, 0, 0, c.width, c.height);
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, bars = new Uint32Array(256); for (let i = 0; i < d.length; i += 4) { d[i] = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; bars[d[i]]++; }
+  let lo = 0, hi = 255, n = d.length / 4, a = 0; while ((a += bars[lo]) < n * 0.02) lo++; a = 0; while ((a += bars[hi]) < n * 0.02) hi--;
+  for (let i = 0; i < d.length; i += 4) { let v = Math.max(0, Math.min(255, ((d[i] - lo) * 255) / Math.max(1, hi - lo))); if (flip) v = 255 - v; d[i] = d[i + 1] = d[i + 2] = v; }
+  g.putImageData(im, 0, 0); return c;
+}
+// Numbers like 199/165, TG12/TG30 or SWSH284 in some text, allowing for O read as 0 and l read as 1
+function cardNumbers(text) {
+  const fix = (s) => { const m = /^(TG|GG|SV|RC)?(.+)$/i.exec(s), d = m[2].replace(/[OoQD]/g, "0").replace(/[Il|]/g, "1"); return /^\d{1,4}$/.test(d) ? (m[1] || "").toUpperCase() + d : ""; };
+  const out = [...text.matchAll(/((?:TG|GG|SV|RC)?[0-9OoQDIl|]{1,4})\s*\/\s*((?:TG|GG|SV|RC)?[0-9OoQDIl|]{2,4})(?![0-9])/g)].map((m) => [fix(m[1]), fix(m[2])]).filter(([a, b]) => a && b).map((p) => p.join("/"));
+  for (const m of text.matchAll(/\b(SWSH|SVP|MEP|SM|XY|BW)\s*(?:EN)?\s*(\d{2,3})\b/g)) out.push(/P$/.test(m[1]) ? `${m[1]} ${m[2]}` : m[1] + m[2]);
+  return [...new Set(out)];
+}
+const nameIn = (text) => { const n = flatName(text), hit = dexNames.find(([x]) => n.includes(x)); return hit ? DEX.names[hit[1] - 1] : ""; };
+// Turns what was read into something to search for
+async function cardQuery(numbers, name) {
+  let good = "";
+  for (const n of numbers) {
+    const r = await lookCards(n, "best"); if (r.note || !r.list.length) continue;
+    if (name && r.list.some((c) => c.text.includes(plain(name)))) return `${name} ${n}`;
+    good ||= n;
+  }
+  return good || name;
+}
+async function readCard(card) {
+  const w = await loadReader(), read = async (c, mode) => { await w.setParameters({ tessedit_pageseg_mode: mode }); return (await w.recognize(c)).data.text; };
+  const name = nameIn(await read(strip(card, 0.03, 0.02, 0.94, 0.12, 1300), "6")) || nameIn(await read(strip(card, 0.03, 0.02, 0.94, 0.12, 1300, true), "6"));
+  let best = "";
+  for (const flip of [false, true]) for (const [x, y] of [[0.02, 0.9], [0.5, 0.9], [0.02, 0.86], [0.5, 0.86]]) {
+    const numbers = cardNumbers(await read(strip(card, x, y, 0.48, 0.09, 1500, flip), "6")); if (!numbers.length) continue;
+    const q = await cardQuery(numbers, name); if (/\d/.test(q) && (!name || q.startsWith(name))) return q;
+    if (/\d/.test(q)) best ||= q;
+  }
+  return best || name;
+}
+
 /* ---------- wishlist ---------- */
 const wishBtn = (i) => owned(i) ? "" : `<button class="btn" id="do-wish">${wished(i) ? "Remove from my wishlist" : "Add to my wishlist"}</button>`;
 function flipWish(i, v) {
@@ -971,13 +1152,15 @@ function inviteSheet(gid) {
 
 /* ---------- screens ---------- */
 let wishing = false; // looking at a wishlist, not a collection
-const wishSwitch = () => `<div class="seg"><button data-wishing="" aria-pressed="${!wishing}">Collection</button><button data-wishing="1" aria-pressed="${wishing}">Wishlist</button></div>`;
+let prizes = false; // looking at achievements
+const wishSwitch = () => `<div class="seg"><button data-wishing="" aria-pressed="${!wishing && !prizes}">Collection</button><button data-wishing="1" aria-pressed="${wishing}">Wishlist</button><button data-wishing="2" aria-pressed="${prizes}">Achievements</button></div>`;
 let whose = ""; // the person whose collection is open
 let meFrom = "home", tab = "home", openGroup = null, view = "latest", person = "all", kind = "all", sort = "value";
 const cardCount = (list, k) => list.filter((i) => i.kind === k).reduce((t, i) => t + i.qty, 0);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-const species = (list) => new Set(list.map((i) => i.dex).filter(Boolean)).size;
-function header(title, list, act) {
+const species = (list) => new Set(list.map(dexOf).filter(Boolean)).size;
+function header(title, list, act, tagged) {
+  $("#tags").innerHTML = tagged ? tagRow(tagged) : "";
   $("#who").textContent = title;
   $("#total").textContent = list ? money(sum(list)) : ""; $("#total").hidden = !list;
   $("#counts").textContent = !list ? "" : `${plural(cardCount(list, "card"), "card")}, ${cardCount(list, "sealed")} sealed, ${species(list)} different Pokémon` + (offline ? " (offline)" : "");
@@ -1002,6 +1185,7 @@ function feed(gid) {
 const DEMO = [[0, 1], [2, 2], [1, 1], [0, 3], [2, 1]].reduce((s, [a, t], i) => Cube.turn(3, s, { a, l: i % 2 ? 0 : 2, t }), Cube.solved(3));
 const isTyping = (el) => el.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName);
 function render() {
+  awardSoon();
   const el = $("#tab-" + tab); if (isTyping(el) && tab !== "add") return;
   if (tab === "login") { header("Pokémon cards"); return; }
   if (tab === "home") {
@@ -1012,9 +1196,9 @@ function render() {
   if (tab === "cube") { header("Rubik's cube solver"); renderCubeMenu(el); return; }
   if (tab === "paint") { header(`${cube.n}x${cube.n} cube`); renderPaint(el); return; }
   if (tab === "frames") { header(`${cube.n}x${cube.n} solution`); renderFrames(el); return; }
-  const looking = tab === "mine" && wishing, word = looking ? "wishlist" : "collection";
-  if (tab === "add" || tab === "mine") header(session.name === "You" ? "My " + word : `${session.name}'s ${word}`, looking ? myWish() : myCards(), "Settings");
-  if (tab === "mine") el.innerHTML = wishSwitch() + (looking ? myWish().length ? gallery(myWish(), true)
+  const looking = tab === "mine" && wishing, word = tab === "mine" && prizes ? "achievements" : looking ? "wishlist" : "collection";
+  if (tab === "add" || tab === "mine") header(session.name === "You" ? "My " + word : `${session.name}'s ${word}`, looking ? myWish() : myCards(), "Settings", myCards());
+  if (tab === "mine") el.innerHTML = wishSwitch() + (prizes ? achievements(Object.keys(me.got), true) : looking ? myWish().length ? gallery(myWish(), true)
     : `<div class="empty"><h2>Your wishlist is empty</h2><p class="soft" style="margin-top:6px">Tap any card you don't have, then “Add to my wishlist”. Everyone in your groups can see it.</p><button class="btn main" data-tab="add">Find a card</button></div>` : myCards().length ? gallery(myCards())
     : `<div class="empty"><h2>No cards yet</h2><p class="soft" style="margin-top:6px">Grab a card and type in the number from the bottom corner.</p><button class="btn main" data-tab="add">Add a card</button></div>`);
   if (tab === "me") {
@@ -1047,9 +1231,9 @@ function render() {
   }
   if (tab === "person") { // everything one person in the group has
     const p = groupPeople(openGroup).find((x) => x.id === whose); if (!p) { view = "people"; go("group", openGroup, true); return; }
-    const list = wishing ? p.wish : groupCards(openGroup).filter((i) => i.by === whose);
-    header(`${p.name}'s ${wishing ? "wishlist" : "collection"}`, list);
-    el.innerHTML = wishSwitch() + (list.length ? gallery(list, wishing) : wishing ? `<div class="empty"><h2>Nothing on their wishlist</h2><p class="soft" style="margin-top:6px">When ${esc(p.name)} wants a card, it shows up here.</p></div>` : `<div class="empty"><h2>No cards yet</h2><p class="soft" style="margin-top:6px">When ${esc(p.name)} adds a card, it shows up here.</p></div>`);
+    const theirs = groupCards(openGroup).filter((i) => i.by === whose), list = wishing ? p.wish : theirs;
+    header(`${p.name}'s ${prizes ? "achievements" : wishing ? "wishlist" : "collection"}`, list, "", theirs);
+    el.innerHTML = wishSwitch() + (prizes ? achievements(p.got, whose === session.uid) : list.length ? gallery(list, wishing) : wishing ? `<div class="empty"><h2>Nothing on their wishlist</h2><p class="soft" style="margin-top:6px">When ${esc(p.name)} wants a card, it shows up here.</p></div>` : `<div class="empty"><h2>No cards yet</h2><p class="soft" style="margin-top:6px">When ${esc(p.name)} adds a card, it shows up here.</p></div>`);
   }
   if (tab === "group") {
     const all = groupCards(openGroup), people = groupPeople(openGroup), g = chats[openGroup] || {};
@@ -1068,7 +1252,7 @@ function render() {
       }).join("") || `<p class="empty soft">When someone posts a card, it shows up here.</p>`;
     } else if (view === "cards") body = gallery(all.filter((i) => person === "all" || i.by === person));
     else body = `<div class="panel">${people.sort((a, b) => worth(b) - worth(a)).map((p) => `<div class="chat"><button class="who" data-who="${esc(p.id)}" aria-label="${esc(p.name)}'s collection">${face(p.name, p.id, p.pic)}<div><b>${esc(p.name)}${p.id === session.uid ? " (you)" : ""}</b><span class="soft">${
-        money(worth(p))}${p.id === g.admin ? ", admin" : ""}</span></div></button>${g.admin === session.uid && p.id !== session.uid ? `<button class="btn bad" style="width:auto;margin:0" data-kick="${esc(p.id)}">Remove</button>` : ""}</div>`).join("")}
+        money(worth(p))}${p.id === g.admin ? ", admin" : ""}</span>${tagRow(all.filter((i) => i.by === p.id))}</div></button>${g.admin === session.uid && p.id !== session.uid ? `<button class="btn bad" style="width:auto;margin:0" data-kick="${esc(p.id)}">Remove</button>` : ""}</div>`).join("")}
       <button class="btn bad" id="leave">Leave group</button>${g.admin === session.uid ? `<button class="btn bad" id="end-group">Delete group for everyone</button>` : ""}</div>`;
     const left = $(".chips", el)?.scrollLeft || 0;
     el.innerHTML = `<div class="seg"><button data-view="latest" aria-pressed="${view === "latest"}">Latest</button><button data-view="cards" aria-pressed="${view === "cards"}">All cards</button><button data-view="people" aria-pressed="${view === "people"}">People</button></div>
@@ -1078,7 +1262,7 @@ function render() {
 }
 function go(t, gid = null, keep = false) {
   document.activeElement?.blur();
-  if (t !== tab) wishing = false;
+  if (t !== tab) wishing = prizes = false;
   if (tab === "sets") sets.scroll = scrollY;
   swap = null; tab = t; openGroup = t === "group" || t === "person" ? gid : null; if (t === "group" && !keep) { view = "latest"; person = "all"; }
   for (const s of document.querySelectorAll("main>section")) s.hidden = s.id !== "tab-" + t;
@@ -1222,6 +1406,7 @@ function paintStage(part) {
 function setFrame(k) {
   cube.frame = k = Math.max(0, Math.min(cube.moves.length, k));
   const m = k ? cube.moves[k - 1] : null, d = m && Cube.name(cube.n, m), last = k === cube.moves.length;
+  if (last && k) award("cube");
   $("#say").innerHTML = `<p class="soft">Frame ${k} of ${cube.moves.length}</p><h2>${m ? `${esc(d.text)} <span class="code">${d.code}</span>` : "Hold your cube like this"}</h2><p class="soft">${m ? esc(last ? "That's the last one. Your cube is solved!" : d.hint) : "Then press Next and copy each turn."}</p>`;
   $("#prev").disabled = !k; $("#again").disabled = !m; $("#next").disabled = last;
   document.querySelectorAll("#strip button").forEach((b, i) => { if (i === k) { b.setAttribute("aria-current", "step"); const s = $("#strip"); s.scrollTop = b.offsetTop - s.offsetTop - s.clientHeight / 2 + 24; } else b.removeAttribute("aria-current"); });
@@ -1347,7 +1532,7 @@ document.addEventListener("click", (e) => {
   }
   else if (b.dataset.set) { sets.open = sets.list.find((s) => s.key === b.dataset.set); foundCards.clear(); for (const c of sets.open.cards) foundCards.set(c.id, c); sets.shown = ""; go("set"); }
   else if (b.id === "sets-again") fillSets();
-  else if (b.dataset.wishing !== undefined) { wishing = Boolean(b.dataset.wishing); render(); }
+  else if (b.dataset.wishing !== undefined) { wishing = b.dataset.wishing === "1"; prizes = b.dataset.wishing === "2"; render(); if (prizes) loadLangs().then(() => { render(); award(); }, () => {}); }
   else if (b.dataset.wish) wishSheet(b.dataset.by, b.dataset.wish);
   else if (b.id === "end-group") { const gid = openGroup; if (confirm(`Delete ${groupName(gid)} for everyone? This can't be undone. Everyone keeps their own cards.`)) busy(b, () => endGroup(gid)); }
   else if (b.dataset.who) { whose = b.dataset.who; go("person", openGroup); }
@@ -1380,6 +1565,9 @@ document.addEventListener("click", (e) => {
     await removeInvite(gid); go("group", gid);
   });
   else if (b.id === "leave") { const gid = openGroup; if (confirm(`Leave ${groupName(gid)}? Your cards disappear from the group but stay in My collection.`)) busy(b, async () => { await leaveGroup(gid); go("groups"); }); }
+  else if (b.id === "scan") openCamera();
+  else if (b.id === "snap") snap();
+  else if (b.id === "torch") flipTorch();
   else if (b.id === "by-hand") handSheet();
   else if (b.id === "refresh") { b.textContent = "Updating…"; busy(b, () => refreshPrices(true)); }
   else if (b.id === "logout") busy(b, async () => { await sync(); if (!offline || confirm("Your newest changes haven't been saved online yet and will be lost. Log out anyway?")) { await turnOffPush().catch(() => {}); logOut(); } });

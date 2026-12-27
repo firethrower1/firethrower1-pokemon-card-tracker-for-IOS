@@ -7,8 +7,9 @@
 
    How it solves:
      2x2       shortest possible solution, by searching with lookup tables
-     3x3       Kociemba's two-phase method, usually about 20 moves
-     4x4, 5x5  build the centres, pair up the edges, then finish it as a 3x3 */
+     3x3       Kociemba's two-phase method, which keeps looking for a shorter answer for a few seconds
+     4x4, 5x5  the shortest answer if it is 6 moves or fewer. Otherwise build the centres, pair up the edges and finish it
+               as a 3x3, in several ways, and keep the shortest */
 const Cube = (() => {
   /* ---------- geometry ---------- */
   const geoCache = {};
@@ -121,7 +122,7 @@ const Cube = (() => {
   }
   // Skip turning the same face twice, and only try opposite faces in one order
   const pointless = (last, f) => last === f || last === f + 3;
-  function solveThree(c, budget = 700) {
+  function solveThree(c, budget = 2500) {
     const t = tables(), stop = Date.now() + budget, path = [];
     const states = [c];
     let best = null;
@@ -137,7 +138,7 @@ const Cube = (() => {
       return false;
     };
     const phase1 = (tw, fl, sl, left, last) => {
-      if (best && (best.length <= 20 || Date.now() > stop)) return;
+      if (best && Date.now() > stop) return;
       if (!left) {
         if (tw || fl || sl !== t.s0) return;
         let s = c; for (const m of path) s = times(s, tables.moves[m]);
@@ -253,7 +254,33 @@ const Cube = (() => {
     }
     return null;
   }
-  function solveBig(n, s0) {
+  /* Only a few turns away from solved: meet in the middle. Lists everything up to 3 turns from solved, then looks up to 3 turns
+     from this cube for something on the list, so any answer of 6 turns or fewer is found, shortest first. */
+  const nearCache = {};
+  function solveNear(n, s) {
+    const turns = []; for (let a = 0; a < 3; a++) for (let l = 0; l < n; l++) if (l * 2 !== n - 1) for (let t = 1; t < 4; t++) turns.push({ a, l, t });
+    const key = (x) => String.fromCharCode(...x);
+    const spread = (list, seen) => { const out = []; for (const x of list) for (const mv of turns) { if (x.mv && x.mv.a === mv.a && x.mv.l >= mv.l) continue; const y = { s: turn(n, x.s, mv), up: x, mv }, k = key(y.s); if (!seen.has(k)) { seen.set(k, y); out.push(y); } } return out; };
+    const trail = (x) => { const out = []; for (; x.mv; x = x.up) out.unshift(x.mv); return out; };
+    if (!nearCache[n]) { const root = { s: solved(n) }, seen = new Map([[key(root.s), root]]); let list = [root]; for (let k = 0; k < 3; k++) list = spread(list, seen); nearCache[n] = seen; }
+    const root = { s }, seen = new Map([[key(s), root]]); let list = [root];
+    for (let k = 0; k < 4; k++) {
+      for (const x of list) { const hit = nearCache[n].get(key(x.s)); if (hit) return [...trail(x), ...inverse(trail(hit))]; }
+      if (k < 3) list = spread(list, seen);
+    }
+    return null;
+  }
+  function solveBig(n, s0, budget = 5000) { // tries several ways and keeps the shortest
+    const near = solveNear(n, s0); if (near) return near;
+    const stop = Date.now() + budget; let best = null;
+    for (const [wide, tall] of [[n === 4 ? 12 : 10, 4], [30, 12], [60, 24], [20, 40], [100, 40]]) {
+      const start = Date.now(), r = bigWay(n, s0, wide, tall);
+      const moves = tidy(n, r.moves); if (!best || moves.length < best.length) best = moves;
+      if (Date.now() + (Date.now() - start) * 2 > stop) break;
+    }
+    return best;
+  }
+  function bigWay(n, s0, wide, tall) {
     const b = big(n); let s = s0.slice();
     const readWings = (s) => {
       const home = new Map(b.wings.map((i, k) => [b.g.stickers[i].f + "," + b.g.stickers[b.mate.get(i)].f, k])), seen = new Set();
@@ -267,7 +294,7 @@ const Cube = (() => {
     let wing = readWings(s); readCorners(n, s);
     if (n === 5) { const t = readThree(5, s); if (parity(t.cp) !== parity(t.ep)) throw new CubeError("Two pieces are swapped. Check the corners and middle edges."); }
     const wrong = (c) => { let k = 0; for (let i = 0; i < c.length; i++) if (c[i] !== b.cHome[i]) k++; return k; };
-    const out = beam(Uint8Array.from(b.centres, (i) => s[i]), b.moveC, wrong, n === 4 ? 12 : 10, parity(wing));
+    const out = beam(Uint8Array.from(b.centres, (i) => s[i]), b.moveC, wrong, wide, parity(wing));
     s = run(n, s, out);
     wing = readWings(s);
     const midNo = new Map(b.mids.map((i, k) => [b.g.stickers[i].f + "," + b.g.stickers[b.mate.get(i)].f, 24 + k]));
@@ -275,7 +302,7 @@ const Cube = (() => {
     const loose = (e) => { let k = 0; for (let i = 0; i < 24; i++) if (e[b.next[i]] !== b.next[e[i]]) k++; return k; };
     // All that matters is where each piece's partner is, so positions that agree on that count as the same
     const partners = (e) => { const at = new Uint8Array(48); for (let i = 0; i < e.length; i++) at[e[i]] = i; return Uint8Array.from({ length: 24 }, (_, i) => at[b.next[e[i]]]); };
-    const pair = beam(edges, b.moveE, loose, 4, 0, partners);
+    const pair = beam(edges, b.moveE, loose, tall, 0, partners);
     out.push(...pair); s = run(n, s, pair);
     // Now it behaves like a 3x3
     const pick = (s) => { const g3 = geo(3), at = new Map(b.g.stickers.map((x, i) => [x.p.join() + "|" + x.f, i])), k = [0, n === 5 ? 2 : 1, n - 1]; return g3.stickers.map((x) => s[at.get(x.p.map((v) => k[v]).join() + "|" + x.f)]); };
@@ -284,7 +311,7 @@ const Cube = (() => {
       const r = { a: 0, l: 2, t: 2 }, u = { a: 1, l: 3, t: 2 }, u2 = { a: 1, l: 2, t: 2 }, fix = [r, u, r, u, u2, r, u, u2];
       out.push(...fix); s = run(n, s, fix); three = readThree(3, pick(s));
     }
-    return [...out, ...solveThree(three).map((m) => faceTurn(n, Math.floor(m / 3), (m % 3) + 1))];
+    return { moves: [...out, ...solveThree(three, 500).map((m) => faceTurn(n, Math.floor(m / 3), (m % 3) + 1))] };
   }
 
   /* ---------- putting it together ---------- */

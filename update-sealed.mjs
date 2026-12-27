@@ -35,6 +35,11 @@ function typeOf(name) {
   return "Other";
 }
 
+// Rarities that achievements look for: "ref" is the card's id in the app
+const rare = { sir: new Set(), ir: new Set(), gold: new Set(), shiny: new Set() };
+const TIERS = { "special illustration rare": "sir", "special art rare": "sir", "illustration rare": "ir", "art rare": "ir", "hyper rare": "gold", "mega hyper rare": "gold", "mega ultra rare": "gold", "secret rare": "gold",
+  "shiny rare": "shiny", "shiny ultra rare": "shiny", "shiny secret rare": "shiny", "shiny super rare": "shiny", "shiny rare v": "shiny", "shiny rare vmax": "shiny", "shiny holo rare": "shiny" };
+const tierOf = (p) => TIERS[p.extendedData.find((e) => e.name === "Rarity")?.value?.toLowerCase()], jpTier = new Map();
 const usCards = []; // every English card TCGplayer lists, used further down for sets the other database is missing
 async function sealedInGroup(g) {
   const products = await get(`${BASE}/${g.groupId}/products`);
@@ -47,7 +52,7 @@ async function sealedInGroup(g) {
   const setName = g.name.replace(/^[A-Z0-9&]+: /, "");
   for (const p of products) {
     const num = p.extendedData.find((e) => e.name === "Number")?.value; if (!num || /^code card/i.test(p.name)) continue;
-    usCards.push({ g, setName, num, id: p.productId, usd: priceOf.get(p.productId) ?? null, name: p.name.replace(new RegExp("\\s+-\\s+" + num.replace(/[^\w]/g, "\\$&")), "").trim() });
+    usCards.push({ g, setName, num, id: p.productId, tier: tierOf(p), usd: priceOf.get(p.productId) ?? null, name: p.name.replace(new RegExp("\\s+-\\s+" + num.replace(/[^\w]/g, "\\$&")), "").trim() });
   }
   const isCard = (p) => p.extendedData.some((e) => ["Number", "Rarity", "HP", "Card Type"].includes(e.name));
   return products
@@ -93,6 +98,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
       const num = p.extendedData.find((e) => e.name === "Number")?.value; if (!num) continue;
       const [local] = num.split("/"), name = p.name.replace(new RegExp("\\s+-\\s+" + num.replace(/[^\w]/g, "\\$&") + ".*$"), "").trim();
       // [set, number, name, picture id, price in US dollars (or null), id in the other database (or "")]
+      if (tierOf(p)) jpTier.set(p.productId, tierOf(p));
       jpCards.push([n, num, name, p.productId, cost.get(p.productId) ?? null, known.get(`${(g.abbreviation || "").toUpperCase()}|${plainNum(local)}`) || ""]);
     }
   }
@@ -123,7 +129,7 @@ const extraSets = [], extraCards = [];
     if (Math.max(0, ...hits.values()) > list.length * 0.5 && !/shadowless/i.test(list[0].setName)) continue; // already there
     extraSets.push([list[0].setName, list[0].g.abbreviation || ""]);
     // [set, number, name, picture id, price in US dollars (or null)]
-    for (const c of list.sort((a, b) => a.id - b.id)) extraCards.push([extraSets.length - 1, c.num, c.name, c.id, c.usd]);
+    for (const c of list.sort((a, b) => a.id - b.id)) { extraCards.push([extraSets.length - 1, c.num, c.name, c.id, c.usd]); if (c.tier) rare[c.tier].add("us:" + c.id); }
   }
   console.log(`Saved ${extraCards.length} more English cards: ${extraSets.map((s) => s[0]).join(", ")}.`);
 }
@@ -193,6 +199,7 @@ for (const lang of ["ko", "zh-tw", "zh-cn", "th", "id"]) {
   }
   const pairs = lang === "zh-cn" ? new Map() : pairUp(rows);
   for (const r of rows) { const t = pairs.get(r); if (t) learned.set(r[4], plainName(t[2])); }
+  for (const [r, t] of pairs) { const tier = jpTier.get(t[3]); if (tier) rare[tier].add(`${lang}:${r[0]}-${t[5] ? t[5].slice(t[5].lastIndexOf("-") + 1) : r[3]}`); }
   const shared = new Set(rows.filter((r) => pairs.has(r)).map((r) => r[0])); // the same code can mean a different set, so only trust it if the cards match too
   for (const r of rows) {
     const [code, title, total, num, name, en, picture, dex] = r, twin = pairs.get(r), key = code + "|" + plainNum(num); if (seen.has(key)) continue; seen.add(key);
@@ -206,5 +213,8 @@ for (const lang of ["ko", "zh-tw", "zh-cn", "th", "id"]) {
   }
   asia[lang] = { sets, cards };
 }
-await writeFile(new URL("./lang-data.js", import.meta.url), "window.LANGS = " + JSON.stringify({ updated: new Date().toISOString(), extra: { sets: extraSets, cards: extraCards }, europe, asia }) + ";\n");
+for (const c of jpCards) if (jpTier.has(c[3])) rare[jpTier.get(c[3])].add(c[5] ? "ja:" + c[5] : "jp:" + c[3]);
+for (const name of ["Special illustration rare", "Illustration rare", "Hyper rare", "Mega Hyper Rare", "Secret Rare", "Shiny rare", "Shiny Ultra Rare", "Shiny rare V", "Shiny rare VMAX"])
+  for (const c of await dexList("en", `cards?rarity=eq:${encodeURIComponent(name)}`)) if (!pocket(setOf(c))) rare[TIERS[name.toLowerCase()]].add(c.id);
+await writeFile(new URL("./lang-data.js", import.meta.url), "window.LANGS = " + JSON.stringify({ updated: new Date().toISOString(), extra: { sets: extraSets, cards: extraCards }, rare: Object.fromEntries(Object.entries(rare).map(([k, v]) => [k, [...v].join(",")])), europe, asia }) + ";\n");
 console.log("Saved " + Object.entries(europe).map(([k, v]) => `${k} ${v.sets.length} sets`).concat(Object.entries(asia).map(([k, v]) => `${k} ${v.cards.length} cards`)).join(", ") + ".");

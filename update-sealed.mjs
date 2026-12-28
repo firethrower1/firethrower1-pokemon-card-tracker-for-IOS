@@ -216,5 +216,18 @@ for (const lang of ["ko", "zh-tw", "zh-cn", "th", "id"]) {
 for (const c of jpCards) if (jpTier.has(c[3])) rare[jpTier.get(c[3])].add(c[5] ? "ja:" + c[5] : "jp:" + c[3]);
 for (const name of ["Special illustration rare", "Illustration rare", "Hyper rare", "Mega Hyper Rare", "Secret Rare", "Shiny rare", "Shiny Ultra Rare", "Shiny rare V", "Shiny rare VMAX"])
   for (const c of await dexList("en", `cards?rarity=eq:${encodeURIComponent(name)}`)) if (!pocket(setOf(c))) rare[TIERS[name.toLowerCase()]].add(c.id);
+// The camera scanner knows cards by their picture. Anything new since last time is added to scan-data.bin.
+try {
+  const { default: Scan } = await import("./scan.js"), { decodePng } = await import("./png.mjs"), file = new URL("./scan-data.bin", import.meta.url), old = await readFile(file);
+  const book = Scan.open(old.buffer.slice(old.byteOffset, old.byteOffset + old.length)), known = new Set(book.ids), ids = [...book.ids], parts = [Buffer.from(book.raw)];
+  const fresh = (await dexList("en", "cards")).filter((c) => c.image && !/\/en\/tcgp\//.test(c.image) && !known.has(c.id)).slice(0, 600);
+  for (const c of fresh) try {
+    const r = await fetch(c.image + "/low.png"); if (!r.ok) continue;
+    const { px, w, h } = decodePng(Buffer.from(await r.arrayBuffer())); parts.push(Buffer.from(Scan.pack(Scan.describe(Scan.shrink(px, w, h))))); ids.push(c.id);
+  } catch {} // try this one again tomorrow
+  if (ids.length > known.size) { await writeFile(file, Scan.save({ ids, raw: Buffer.concat(parts) })); if (process.env.GITHUB_ACTIONS) (await import("node:child_process")).execFileSync("git", ["add", "scan-data.bin"], { cwd: new URL(".", import.meta.url) }); }
+  console.log(`Camera scanner: ${ids.length - known.size} new cards, ${ids.length} in total.`);
+} catch (e) { console.log("The camera scanner was not updated: " + e.message); }
+
 await writeFile(new URL("./lang-data.js", import.meta.url), "window.LANGS = " + JSON.stringify({ updated: new Date().toISOString(), extra: { sets: extraSets, cards: extraCards }, rare: Object.fromEntries(Object.entries(rare).map(([k, v]) => [k, [...v].join(",")])), europe, asia }) + ";\n");
 console.log("Saved " + Object.entries(europe).map(([k, v]) => `${k} ${v.sets.length} sets`).concat(Object.entries(asia).map(([k, v]) => `${k} ${v.cards.length} cards`)).join(", ") + ".");

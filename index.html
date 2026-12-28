@@ -1161,7 +1161,27 @@ async function snap() {
 const packs = { mine: false, text: "", sort: "new" }, pack = { set: null, cards: null, at: 0, shown: "" };
 // Coins: you start with some, winning battles earns more, and packs cost some. e is everything earned and s everything spent.
 const START = 1000, WELCOME = 4000, PRICE = 250, PRIZE = 500, GODLY = 10000, LATE = .7, coins = () => Math.max(0, START + me.duel.e - me.duel.s), num = (n) => n.toLocaleString("en-GB");
-const purse = () => `<p class="purse"><i></i><b>${num(coins())}</b> coins</p>`;
+// ---------- sound ----------
+// Music is off until you turn it on. Nothing may give away what's in a pack early: every pack rips the same, a card sounds when you see it, and god packs wait for the last screen.
+const sounds = read("dex-sound", { music: false, fx: true }), clips = new Map(); let ac, playing = null;
+const clip = (name) => { if (!clips.has(name)) clips.set(name, fetch(`sound/${name}.mp3`).then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch(() => { clips.delete(name); return null; })); return clips.get(name); };
+function wake() { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== "running") ac.resume().catch(() => {}); } catch {} return ac; }
+function fx(name, wait = 0) { if (!sounds.fx || document.hidden || !wake()) return; const asked = Date.now(); clip(name).then((b) => { if (!b || Date.now() - asked > 900) return; const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(ac.currentTime + wait); }); }
+const songNow = () => !sounds.music || document.hidden || (ONLINE && !session.uid) ? "" : tab !== "duel" || duel.stage !== "fight" ? "calm" : duel.fight?.phase === "over" ? "" : "battle";
+function tune() { // the right music for where you are
+  const want = songNow(); if ((playing?.name || "") === want) return;
+  if (playing) { const p = playing; playing = null; if (p.vol) { p.vol.gain.setTargetAtTime(0, ac.currentTime, .15); p.src.stop(ac.currentTime + .8); } }
+  if (!want || !wake()) return; const me2 = playing = { name: want };
+  clip(want).then((b) => { if (playing !== me2) return; if (!b) { playing = null; return; } const src = me2.src = ac.createBufferSource(), vol = me2.vol = ac.createGain(); src.buffer = b; src.loop = true; src.loopStart = .5; src.loopEnd = b.duration - .5; vol.gain.value = 0; vol.gain.setTargetAtTime(.55, ac.currentTime, .4); src.connect(vol).connect(ac.destination); src.start(0, .5); });
+}
+const cardSound = (x) => x.k === "g" || x.k === "s" || x.f === "M" ? "epic" : "dxi".includes(x.k) ? "rare" : x.f ? "shiny" : "flip";
+function turned(skipped) { // the sound for what's on the screen now
+  const x = pack.cards[pack.at]; if (x) return fx(cardSound(x)); const rank = packRank(pack.cards);
+  if (rank) fx(rank === "God pack!" ? "god" : "demi"); else if (skipped) fx(cardSound([...pack.cards].sort((a, b) => vcRank(b.k, b.f) - vcRank(a.k, a.f))[0]));
+}
+// The prize for a god pack isn't shown until you've seen the cards
+const hush = () => pack.secret || (pack.cards && pack.at < pack.cards.length && packRank(pack.cards) === "God pack!") ? GODLY : 0;
+const purse = () => `<p class="purse"><i></i><b>${num(coins() - hush())}</b> coins</p>`;
 const KIND = { c: "Common", u: "Uncommon", r: "Rare", h: "Holo rare", d: "Double rare", x: "Ultra rare", i: "Illustration rare", s: "Special illustration rare", g: "Gold or secret rare" }, RANKS = "curhdxisg";
 const vcKey = (id) => id.replaceAll(".", "~"), vcId = (key) => key.replaceAll("~", "."); // the database doesn't allow dots in names
 const hue = (id) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) * 137 % 360;
@@ -1299,17 +1319,17 @@ async function openPack(b) {
     for (const [k, v] of Object.entries(raw)) { rows[k] = v.split(",").map((n) => packId(id, n)).filter((n) => by.has(n)); }
     const now = Date.now(), cards = dealPack(rows, more?.n, oddsOf(pack.set)).map(([k, n, f]) => ({ k, f, c: by.get(n) }));
     for (const x of cards) { const key = vcKey(x.c.id), old = me.vc[key], mine = seen(old), f = x.f && x.f !== "H" ? x.f : "-"; x.fresh = !mine.includes(f); me.vc[key] = { n: (old?.n || 0) + 1, t: x.fresh ? now : old.t, f: mix(mine, f) }; }
-    if (packRank(cards) === "God pack!") me.duel.e += GODLY;
+    if (packRank(cards) === "God pack!") { me.duel.e += GODLY; pack.secret = true; }
     me.duel.s += PRICE; me.duel.t = now; // paid only once the cards are yours
     save(); queueSync(); for (const x of cards) new Image().src = safeImg(bigPic(x.c, x.f));
-    const calm = matchMedia("(prefers-reduced-motion:reduce)").matches; $(".pack", b).classList.add("torn"); await new Promise((r) => setTimeout(r, calm ? 0 : 650));
+    const calm = matchMedia("(prefers-reduced-motion:reduce)").matches; $(".pack", b).classList.add("torn"); fx("rip"); for (const s of ["flip", "shiny", "rare", "epic", "demi", "god"]) if (ac && sounds.fx) clip(s); await new Promise((r) => setTimeout(r, calm ? 0 : 650));
     for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; } // the good ones can be anywhere in the pack
     const sure = more?.o?.e ? new Set(more.o.e.split(",").map((t) => packId(id, t))) : null, always = sure && cards.find((x) => sure.has(x.c.id));
     if (always) { const best = cards.filter((x) => x !== always).reduce((a, b) => RANKS.indexOf(b.k) > RANKS.indexOf(a.k) ? b : a); cards.push(...cards.splice(0).filter((x) => x !== always && x !== best), best, always); } // 30th Celebration always ends with the good card and then a Pikachu
     const last = Math.random() < .5 ? [cards.length - 1, cards.length - 2] : [cards.length - 2, cards.length - 1]; // but usually the best two are the last two
     if (!always) for (const x of [...cards].sort((a, b) => vcRank(b.k, b.f) - vcRank(a.k, a.f)).slice(0, 2)) { const at = last.pop(), i = cards.indexOf(x); if ((!"cu".includes(x.k) || x.f === "M") && Math.random() < LATE) [cards[i], cards[at]] = [cards[at], cards[i]]; }
-    pack.cards = cards; pack.at = 0; if (tab === "pack") renderPack($("#tab-pack"));
-  } catch { clearTimeout(wait); if (say) say.textContent = `Tap the pack to open it for ${PRICE} coins`; b.disabled = false; toast("Couldn't reach the card list. Check your internet and try again."); }
+    pack.cards = cards; pack.at = 0; pack.secret = false; if (tab === "pack") { renderPack($("#tab-pack")); turned(); }
+  } catch { pack.secret = false; clearTimeout(wait); if (say) say.textContent = `Tap the pack to open it for ${PRICE} coins`; b.disabled = false; toast("Couldn't reach the card list. Check your internet and try again."); }
 }
 function renderPack(el) {
   const sig = coins() + pack.set[0] + (pack.cards ? pack.at + "/" + pack.cards[0].c.id + me.vc[vcKey(pack.cards[0].c.id)]?.t : "-"); if (pack.shown === sig) return; pack.shown = sig; // syncing mustn't play it again
@@ -1448,7 +1468,7 @@ function repaint() { duel.rev++; if (tab === "duel") renderDuel($("#tab-duel"));
 let foeTimer = 0;
 function moved() { // after anything happens: show it, pay out if it's over, and let the other side take their turn
   const g = duel.fight; duel.sel = 0; duel.aim = null; repaint();
-  if (g.phase === "over" && !duel.paid) { duel.paid = true; const won = g.winner === "me", lost = g.winner === "foe"; me.duel = { ...me.duel, w: me.duel.w + won, l: me.duel.l + lost, e: me.duel.e + (won ? PRIZE : 0), t: Date.now() }; save(); queueSync(); repaint(); return; }
+  if (g.phase === "over" && !duel.paid) { duel.paid = true; const won = g.winner === "me", lost = g.winner === "foe"; me.duel = { ...me.duel, w: me.duel.w + won, l: me.duel.l + lost, e: me.duel.e + (won ? PRIZE : 0), t: Date.now() }; save(); queueSync(); repaint(); fx(won ? "win" : "lose", .5); return; }
   clearTimeout(foeTimer); if (g.phase === "play" && g.turn === "foe") foeTimer = setTimeout(() => { if (duel.fight === g && g.phase === "play" && g.turn === "foe") { g.step("foe"); moved(); } }, 1250);
 }
 function boardTap(b) { // everything you can tap on the board
@@ -1481,7 +1501,7 @@ function renderFight(el) {
   const edge = (s) => { const p = g[s]; return `<div class="edge"><b>${esc(p.name)}</b><div class="points" role="img" aria-label="${p.points} of ${Battle.GOAL} points">${[0, 1, 2].map((n) => `<i class="${n < p.points ? "on" : ""}"></i>`).join("")}</div></div>`; };
   const pile = (s) => { const p = g[s]; return `<div class="pile" role="img" aria-label="${plural(p.deck.length, "card")} left in the deck"><span>${p.deck.length}</span></div>`; };
   const bench = (s) => `<div class="bench">${[0, 1, 2].map((n) => mon(g[s].bench[n], true)).join("")}</div>`;
-  const coinsUp = events.filter((e) => e.kind === "coin").slice(0, 6);
+  const coinsUp = events.filter((e) => e.kind === "coin").slice(0, 6); if (coinsUp.length) fx("coin"); if (events.some((e) => e.kind === "hit")) fx("hit", coinsUp.length ? .4 : 0); else if (events.some((e) => e.kind === "heal")) fx("heal");
   let say = duel.flip ? "Flipping your coin…" : g.phase === "setup" ? `${g.turn === "me" ? "Heads! You go first." : `Tails! ${g.foe.name} goes first.`} ${g.me.active ? "Add more to your bench, or start." : "Tap a Basic Pokémon to be your Active one."}` : g.say;
   if (g.phase === "choose") say += " Pick your next Active Pokémon."; else if (duel.aim) say = duel.aim.why === "energy" ? "Tap a Pokémon to give it the energy." : duel.aim.why === "retreat" ? "Tap who comes in instead." : "Tap who to use it on.";
   // what you can do with the card you tapped
@@ -1623,7 +1643,7 @@ function render() {
     : `<div class="empty"><h2>No cards yet</h2><p class="soft" style="margin-top:6px">Grab a card and type in the number from the bottom corner.</p><button class="btn main" data-tab="add">Add a card</button></div>`);
   if (tab === "me") {
     header("Settings");
-    el.innerHTML = `<div class="panel"><h2>Prices</h2><p class="soft" style="margin-top:4px">Everything uses its ungraded market value. Cards come from Cardmarket. Sealed prices are US prices changed into pounds, so UK shops can differ.</p><p class="soft" style="margin-top:8px">Card lists from TCGdex, TCGCSV, PTCG-database and <a href="https://bulbapedia.bulbagarden.net" target="_blank" rel="noopener" style="color:inherit">Bulbapedia</a> (CC BY-NC-SA). New sets are added automatically.</p><button class="btn" id="refresh">Update prices now</button></div>`
+    el.innerHTML = `<div class="panel"><h2>Prices</h2><p class="soft" style="margin-top:4px">Everything uses its ungraded market value. Cards come from Cardmarket. Sealed prices are US prices changed into pounds, so UK shops can differ.</p><p class="soft" style="margin-top:8px">Card lists from TCGdex, TCGCSV, PTCG-database and <a href="https://bulbapedia.bulbagarden.net" target="_blank" rel="noopener" style="color:inherit">Bulbapedia</a> (CC BY-NC-SA). New sets are added automatically.</p><button class="btn" id="refresh">Update prices now</button></div><div class="panel"><h2>Sound</h2><p class="soft" style="margin-top:4px">Calm music everywhere, and a faster tune for battles.</p><button class="btn" data-sound="music">${sounds.music ? "Turn off music" : "Turn on music"}</button><button class="btn" data-sound="fx">${sounds.fx ? "Turn off sound effects" : "Turn on sound effects"}</button></div>`
       + (ONLINE && session.uid ? `<div class="panel">${face(session.name, session.uid, me.profile?.pic, "huge")}<h2 style="text-align:center">${esc(session.name)}</h2>
         <label class="btn" style="cursor:pointer">${me.profile?.pic ? "Change profile picture" : "Add a profile picture"}<input type="file" id="photo" accept="image/*" hidden></label>
         ${me.profile?.pic ? `<button class="btn" id="no-photo">Remove picture</button>` : ""}<p class="soft" style="margin-top:8px">People in your groups can see it.</p>
@@ -1975,8 +1995,8 @@ document.addEventListener("click", (e) => {
   else if (b.id === "duel-again") { duel.stage = "setup"; duel.shown = ""; renderDuel($("#tab-duel")); }
   else if (b.id === "tear") openPack(b);
   else if (b.id === "pack-info") packInfo();
-  else if (b.id === "next-card") { pack.at++; renderPack($("#tab-pack")); }
-  else if (b.id === "skip-pack") { pack.at = pack.cards.length; renderPack($("#tab-pack")); }
+  else if (b.id === "next-card") { pack.at++; renderPack($("#tab-pack")); turned(); }
+  else if (b.id === "skip-pack") { const skipped = pack.at < pack.cards.length - 1; pack.at = pack.cards.length; renderPack($("#tab-pack")); turned(skipped); }
   else if (b.id === "again") { pack.cards = null; renderPack($("#tab-pack")); scrollTo(0, 0); }
   else if (b.dataset.set) { sets.open = sets.list.find((s) => s.key === b.dataset.set); foundCards.clear(); for (const c of sets.open.cards) foundCards.set(c.id, c); sets.shown = ""; go("set"); }
   else if (b.id === "sets-again") fillSets();
@@ -2017,6 +2037,7 @@ document.addEventListener("click", (e) => {
   else if (b.id === "snap") snap();
   else if (b.id === "torch") flipTorch();
   else if (b.id === "by-hand") handSheet();
+  else if (b.dataset.sound) { const k = b.dataset.sound; sounds[k] = !sounds[k]; write("dex-sound", sounds); b.textContent = `Turn ${sounds[k] ? "off" : "on"} ${k === "fx" ? "sound effects" : "music"}`; if (k === "fx") fx("shiny"); }
   else if (b.id === "refresh") { b.textContent = "Updating…"; busy(b, () => refreshPrices(true)); }
   else if (b.id === "logout") busy(b, async () => { await sync(); if (!offline || confirm("Your newest changes haven't been saved online yet and will be lost. Log out anyway?")) { await turnOffPush().catch(() => {}); logOut(); } });
   else if (b.id === "kill" && confirm("Delete your account and all your cards? This can't be undone.")) busy(b, deleteAccount, (x) => /CREDENTIAL_TOO_OLD/.test(x.code) ? "Log out, log back in, then try again." : "");
@@ -2052,7 +2073,9 @@ if (pushOn()) registerPush().catch(() => {});
 { const m = location.hash.match(/^#group=([a-z0-9]{20})$/); if (m) { history.replaceState(null, "", location.pathname); openFromPush(m[1]); } }
 sync().then(() => { if (session.uid) refreshPrices(false); });
 setInterval(() => { if (!document.hidden) sync(); }, 20000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+document.addEventListener("visibilitychange", () => { tune(); if (!document.hidden) sync(); });
+document.addEventListener("click", () => { if (sounds.music || sounds.fx) wake(); setTimeout(tune); }); // browsers only allow sound after a tap
+setInterval(tune, 1500); // battles can end by themselves
 </script>
 </body>
 </html>

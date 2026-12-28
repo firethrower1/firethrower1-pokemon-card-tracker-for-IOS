@@ -112,9 +112,13 @@ label>select,label>input{margin-top:4px;font-weight:400}
 .flip{width:min(74vw,320px);max-width:calc((100dvh - 330px)*63/88);min-width:180px;margin-bottom:10px;animation:flip .45s ease-out;border-radius:14px}
 @keyframes flip{from{transform:perspective(900px) rotateY(88deg) scale(.92)}}
 .kind-d .pic,.kind-x .pic{box-shadow:0 0 0 2px #ffd76a}.kind-i .pic,.kind-s .pic,.kind-g .pic{box-shadow:0 0 0 3px #ffd76a,0 0 26px 4px #c79bff}
-.shine{position:absolute;inset:0;pointer-events:none;opacity:.34;background:linear-gradient(115deg,#0000 25%,#ff5fa8 38%,#ffe45e 46%,#4dffc3 54%,#5aa2ff 62%,#0000 76%) 60% 50%/260% 100%;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,8% 10%,92% 10%,92% 47%,8% 47%,8% 10%)}.shine.holo{clip-path:inset(10% 8% 53% 8%)}.flip .shine{animation:shine 3.5s ease-in-out infinite alternate}@keyframes shine{from{background-position:100% 50%}to{background-position:0 50%}}
+.shine{position:absolute;inset:0;pointer-events:none;--foil:linear-gradient(115deg,#ff7ab8,#ffd84d,#5dffc8,#5fb0ff,#c08bff,#ff7ab8,#ffd84d,#5dffc8,#5fb0ff);background:var(--foil) 40% 0/300% 100%;opacity:.36;clip-path:polygon(evenodd,4% 3%,96% 3%,96% 97%,4% 97%,4% 3%,8% 10%,92% 10%,92% 47%,8% 47%,8% 10%,4% 3%)}
+.shine.plain{background:repeating-linear-gradient(45deg,#ffffffb0 0 1.5px,#fff0 1.5px 8px),var(--foil) 40% 0/300% 100%}
+.shine.holo{clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,4% 3%,96% 3%,96% 97%,4% 97%,4% 3%,8% 10%,92% 10%,92% 47%,8% 47%,8% 10%,4% 3%,0 0);mix-blend-mode:screen;opacity:.8;background:radial-gradient(circle,#fff 0 1.2px,#fff0 2.6px) 0 0/23px 29px,radial-gradient(circle,#fff6c8 0 1.6px,#fff0 3.4px) 9px 13px/37px 31px,repeating-linear-gradient(100deg,#fff0 0 24px,#ff8fd088 32px,#fff3a099 38px,#8fffe088 44px,#8fc4ff88 50px,#fff0 60px)}
+.flip .shine,.zoom .shine{animation:shine 5s linear infinite alternate}.flip .shine.plain,.zoom .shine.plain{animation-name:shine2}.flip .shine.holo,.zoom .shine.holo{animation-name:shine3}
+@keyframes shine{from{background-position:100% 0}to{background-position:0 0}}@keyframes shine2{from{background-position:0 0,100% 0}to{background-position:0 0,0 0}}@keyframes shine3{from{background-position:0 0,9px 13px,0 0}to{background-position:23px 29px,-28px -18px,240px 0}}
 .fresh{position:absolute;left:5px;top:5px;padding:1px 8px;border-radius:8px;background:#141d38;color:#fff;font-style:normal;font-size:13px;font-weight:700}
-@media (prefers-reduced-motion:reduce){.flip,.flip .shine,#tear .pack.torn{animation:none}}
+@media (prefers-reduced-motion:reduce){.flip,.flip .shine,.zoom .shine,#tear .pack.torn{animation:none}}
 .gear{display:grid;gap:14px 10px;margin-top:10px;grid-template-columns:repeat(2,1fr)}.gear.shelf-coin{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.gear button{min-width:0;display:grid;justify-items:center;gap:3px;padding:8px;border-radius:16px;background:var(--sheet);border:3px solid transparent}.gear [aria-pressed=true]{border-color:var(--blue)}
 .matart{position:relative;display:block;width:100%;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 50%,var(--b) 0 34%,transparent 34.5%),repeating-radial-gradient(circle at 50% 50%,rgb(255 255 255/.16) 0 2px,transparent 2px 22px),linear-gradient(150deg,var(--a),color-mix(in srgb,var(--a) 65%,#000))}.matart img{position:absolute;inset:6% 0;width:100%;height:88%;object-fit:contain}
 .coin{position:relative;display:grid;place-items:center;width:84px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 28%,var(--b,#fff2b0),var(--a,#d9a21b) 80%);box-shadow:inset 0 0 0 5px #f4c430,inset 0 0 0 7px #a56d06,0 3px 8px rgb(0 0 0/.3)}.coin img{width:66%;height:66%;object-fit:contain}
@@ -223,7 +227,7 @@ dialog{border:0;padding:0;background:var(--sheet);color:var(--ink);width:100%;ma
 dialog::backdrop{background:#0b1022a6}
 #card-big{max-width:none;max-height:none;width:100vw;height:100dvh;margin:0;border-radius:0;background:#0b1022;overflow:hidden}
 .zoom{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.zoom img{max-width:calc(100vw - 32px);max-height:calc(100dvh - 40px);width:620px;object-fit:contain;border-radius:4.5% / 3.2%;-webkit-touch-callout:none;will-change:transform}
+.zoom img{max-width:calc(100vw - 32px);max-height:calc(100dvh - 40px);width:620px;object-fit:contain;border-radius:4.5% / 3.2%;-webkit-touch-callout:none;display:block}.lens{position:relative;will-change:transform}.lens .shine{border-radius:4.5% / 3.2%}
 #big-close{position:absolute;width:auto;margin:0;padding:0 22px;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));background:#fff;color:#17203a}
 .bigger{flex:none;align-self:flex-start;cursor:zoom-in}
 @media (min-width:640px){dialog{margin:auto;border-radius:22px}}
@@ -999,12 +1003,12 @@ function show(html) { dlg.innerHTML = `<div class="in">${html}</div>`; if (!dlg.
 // Tapping the picture shows it as big as the screen allows
 const bigger = (i, small) => safeImg(i.img) ? `<button class="bigger" data-big="${esc(i.img.replace("/low.webp", "/high.webp").replace("_200w.jpg", "_in_1000x1000.jpg"))}" data-small="${esc(i.img)}" aria-label="See ${esc(i.name)} bigger">${small}</button>` : small;
 function showBig(b) { // pinch or double tap to zoom, drag to move around. Only Close closes it, so fingers on the card never do.
-  const big = $("#card-big"); big.innerHTML = `<div class="zoom"><img draggable="false" src="${esc(b.dataset.big)}" alt="${esc(b.getAttribute("aria-label").replace(/^See | bigger$/g, ""))}"></div><button class="btn" id="big-close">Close</button>`;
+  const big = $("#card-big"); big.innerHTML = `<div class="zoom"><div class="lens"><img draggable="false" src="${esc(b.dataset.big)}" alt="${esc(b.getAttribute("aria-label").replace(/^See | bigger$/g, ""))}">${shine(b.dataset.fin)}</div></div><button class="btn" id="big-close">Close</button>`;
   if (b.dataset.big.startsWith(ART)) $(".zoom", big).classList.add("gem");
-  const box = $(".zoom", big), img = $("img", big), at = new Map(); let k = 1, x = 0, y = 0, tapped = 0, tapX = 0, tapY = 0, moved = 0;
+  const box = $(".zoom", big), img = $("img", big), lens = $(".lens", big), at = new Map(); let k = 1, x = 0, y = 0, tapped = 0, tapX = 0, tapY = 0, moved = 0;
   img.onerror = () => { img.onerror = null; img.src = b.dataset.small.replace(/(assets\.tcgdex\.net\/)(fr|de|es|it|pt)\//, "$1en/"); };
   const mid = () => { const p = [...at.values()], r = box.getBoundingClientRect(); return { x: p.reduce((n, q) => n + q.x, 0) / p.length - r.left - r.width / 2, y: p.reduce((n, q) => n + q.y, 0) / p.length - r.top - r.height / 2, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 }; };
-  const draw = (smooth) => { const mx = Math.max(0, (img.offsetWidth * k - box.clientWidth) / 2 + 20) * (k > 1), my = Math.max(0, (img.offsetHeight * k - box.clientHeight) / 2 + 20) * (k > 1); x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y)); img.style.transition = smooth ? "transform .2s" : "none"; img.style.transform = `translate(${x}px,${y}px) scale(${k})`; };
+  const draw = (smooth) => { const mx = Math.max(0, (img.offsetWidth * k - box.clientWidth) / 2 + 20) * (k > 1), my = Math.max(0, (img.offsetHeight * k - box.clientHeight) / 2 + 20) * (k > 1); x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y)); lens.style.transition = smooth ? "transform .2s" : "none"; lens.style.transform = `translate(${x}px,${y}px) scale(${k})`; };
   const zoom = (to, c) => { to = Math.max(1, Math.min(6, to)); x = c.x - (c.x - x) * to / k; y = c.y - (c.y - y) * to / k; k = to; };
   box.onpointerdown = (e) => { box.setPointerCapture(e.pointerId); at.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (at.size === 1) moved = 0; else moved = 99; };
   box.onpointermove = (e) => { if (!at.has(e.pointerId)) return; const a = mid(); at.set(e.pointerId, { x: e.clientX, y: e.clientY }); const c = mid(); moved += Math.abs(c.x - a.x) + Math.abs(c.y - a.y); x += c.x - a.x; y += c.y - a.y; if (a.d && c.d) zoom(k * c.d / a.d, c); draw(); };
@@ -1261,8 +1265,8 @@ async function makeVcBook() { // every card that can come out of a pack
 }
 let kindMap; const vcKinds = () => (kindMap ??= new Map(window.PACKS.sets.flatMap(([id, , , rows]) => Object.entries(rows).flatMap(([k, v]) => v.split(",").map((n) => [packId(id, n), k]))).concat(Object.keys(PROMOS).map((id) => [id, "h"]))));
 const bigPic = (c, f) => { const n = f && foilPic(c.id, f); return n ? sealedImg(n).replace("_200w.jpg", "_in_1000x1000.jpg") : bigImg(c); }, smallPic = (c, f) => { const n = f && foilPic(c.id, f); return n ? sealedImg(n) : cardImg(c); };
-const shine = (f) => f ? `<i class="shine${f === "H" ? " holo" : ""}"></i>` : "";
-const vcSlot = (c, k, n, fresh, f) => `<button class="slot kind-${k}" data-big="${esc(bigPic(c, f))}" data-small="${esc(smallPic(c, f))}" aria-label="See ${esc(c.name)} bigger">${pic(smallPic(c, f), c.name, false, shine(f)).replace(/<\/div>$/, (n > 1 ? `<i class="qty" style="font-style:normal">×${n}</i>` : "") + (fresh ? `<i class="fresh">New</i>` : "") + "</div>")}<b>${esc(c.name)}</b><em>${kindText(k, f)}</em></button>`;
+const shine = (f) => f ? `<i class="shine${f === "H" ? " holo" : f === "R" ? " plain" : ""}"></i>` : "";
+const vcSlot = (c, k, n, fresh, f) => `<button class="slot kind-${k}" data-big="${esc(bigPic(c, f))}" data-small="${esc(smallPic(c, f))}" data-fin="${f || ""}" aria-label="See ${esc(c.name)} bigger">${pic(smallPic(c, f), c.name, false, shine(f)).replace(/<\/div>$/, (n > 1 ? `<i class="qty" style="font-style:normal">×${n}</i>` : "") + (fresh ? `<i class="fresh">New</i>` : "") + "</div>")}<b>${esc(c.name)}</b><em>${kindText(k, f)}</em></button>`;
 // Every virtual card belongs to one pack only, so your cards show how many of each pack you've opened. The ones from your free starter deck don't count.
 function packStats(set) {
   const free = me.starter ? STARTERS[me.starter.d].cards : {}, mine = Object.entries(set[3]).flatMap(([k, l]) => l.split(",").map((t) => { const id = packId(set[0], t), v = me.vc[vcKey(id)]; return { id, k, v, t: v?.t || 0, n: (v?.n || 0) - (FREE.includes(id) ? 0 : free[id] || 0) }; })).filter((x) => x.n > 0);

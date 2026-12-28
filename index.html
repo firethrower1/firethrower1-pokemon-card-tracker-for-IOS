@@ -165,6 +165,10 @@ nav [aria-current=page]{background:var(--sleeve);color:var(--ink)}
 dialog{border:0;padding:0;background:var(--sheet);color:var(--ink);width:100%;max-width:520px;max-height:92dvh;margin:auto auto 0;
   border-radius:22px 22px 0 0;overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#0b1022a6}
+#big{max-width:none;max-height:none;width:100vw;height:100dvh;margin:0;border-radius:0;background:#0b1022f2}
+#big button{width:100%;height:100%;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+#big img{max-width:100%;max-height:calc(100dvh - 40px);width:min(100%,620px);object-fit:contain;border-radius:4.5% / 3.2%}
+.bigger{flex:none;align-self:flex-start;cursor:zoom-in}
 @media (min-width:640px){dialog{margin:auto;border-radius:22px}}
 .in{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
 .top{display:flex;gap:16px}
@@ -202,7 +206,7 @@ dialog::backdrop{background:#0b1022a6}
       <button data-mode="sealed" aria-pressed="false">ETBs, packs, boxes</button>
     </div>
     <input id="q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search">
-    
+    <button class="btn main" id="scan">Scan a card with your camera</button>
     <label id="lang-box">Language<select id="lang"></select></label>
     <p id="hint" class="soft" style="margin-top:8px"></p>
     <div id="hits"></div>
@@ -223,6 +227,7 @@ dialog::backdrop{background:#0b1022a6}
   <button data-tab="shops">Shops</button>
 </nav>
 <dialog id="dlg"></dialog>
+<dialog id="big" aria-label="Card picture"></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script src="config.js"></script>
@@ -230,6 +235,7 @@ dialog::backdrop{background:#0b1022a6}
 <script src="shops-data.js"></script>
 <script src="pokemon-data.js"></script>
 <script src="cube.js"></script>
+<script src="scan.js"></script>
 <script>
 "use strict";
 /* ---------- small helpers ---------- */
@@ -278,7 +284,7 @@ const local = read("dex-local", { rates: { EUR: 1.19, USD: 1.28 }, ratesAt: 0, p
 let session = ONLINE ? read("dex-session", {}) : { uid: "solo", name: "You" };
 let me, chats;
 function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); me.wish ??= {}; me.got ??= {}; chats = read("dex-chats-" + session.uid, {}); }
-loadUser();
+loadUser(); if (ONLINE && session.uid) navigator.storage?.persist?.().catch(() => {});
 function save() {
   if (!session.uid) return;
   if (ONLINE) write("dex-session", { uid: session.uid, name: session.name, refresh: session.refresh });
@@ -402,7 +408,7 @@ async function signIn(action, name, password) {
   if (action === "signUp") await db(`users/${r.localId}/name`, "PUT", name);
   else name = (await db(`users/${r.localId}/name`)) || name;
   session = { uid: r.localId, name, refresh: r.refreshToken };
-  loadUser(); save();
+  loadUser(); save(); navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear your login
 }
 async function getToken() {
   if (Date.now() < tokenEnds) return token;
@@ -793,7 +799,7 @@ const HINTS = {
   sealed: ["151 etb", "Type the set and what it is, like “151 etb” or “surging sparks pack”."],
 };
 function setMode(m) {
-  mode = m; $("#lang-box").hidden = m !== "card";
+  mode = m; $("#lang-box").hidden = $("#scan").hidden = m !== "card";
   document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === m));
   $("#q").placeholder = HINTS[m][0]; $("#hint").textContent = HINTS[m][1]; search();
 }
@@ -812,14 +818,17 @@ async function search() {
     const { list, note } = await findCards(text, $("#lang").value);
     bookReady = true;
     if (run !== searchRun) return;
-    foundCards.clear(); for (const c of list) foundCards.set(c.id, c);
+    showCards(list, note);
+  } catch {
+    if (run === searchRun) box.innerHTML = `<p class="empty">Couldn't reach the card list. Check your internet, then search again.</p>`;
+  }
+}
+function showCards(list, note) {
+    const box = $("#hits"); foundCards.clear(); for (const c of list) foundCards.set(c.id, c);
     box.innerHTML = (note ? `<p class="soft" style="margin-top:12px">${esc(note)}</p>` : "") + howMany(list);
     showAll(box, list, (c) =>
       `<button class="hit" data-card="${esc(c.id)}">${pic(c.pic || c.image && c.image + "/low.webp", c.localId)}
       <div><b>${esc(c.name)}</b><span class="soft">${esc([c.alt, c.set.name, numText(c)].filter(Boolean).join(", "))}</span></div></button>`);
-  } catch {
-    if (run === searchRun) box.innerHTML = `<p class="empty">Couldn't reach the card list. Check your internet, then search again.</p>`;
-  }
 }
 let bookReady = false;
 function numText(c) {
@@ -903,13 +912,21 @@ const dlg = $("#dlg");
 const stepper = (n) => `<label>How many?</label><div class="step"><button type="button" data-step="-1" aria-label="One fewer">−</button>
   <output>${n}</output><button type="button" data-step="1" aria-label="One more">+</button></div>`;
 const readQty = () => Number($("output", dlg).textContent);
+dlg.addEventListener("close", closeCamera);
 dlg.addEventListener("click", (e) => {
   if (e.target === dlg) return dlg.close();
   const b = e.target.closest("[data-step]");
   if (b) { const o = $("output", dlg); o.textContent = Math.min(9999, Math.max(1, Number(o.textContent) + Number(b.dataset.step))); }
 });
 function show(html) { dlg.innerHTML = `<div class="in">${html}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
-const cardTop = (i, line) => `<div class="top">${pic(i.img && i.img.replace("/low.webp", "/high.webp"), i.name, i.kind === "sealed")}<div><h2>${esc(i.name)}</h2>
+// Tapping the picture shows it as big as the screen allows
+const bigger = (i, small) => safeImg(i.img) ? `<button class="bigger" data-big="${esc(i.img.replace("/low.webp", "/high.webp").replace("_200w.jpg", "_in_1000x1000.jpg"))}" data-small="${esc(i.img)}" aria-label="See ${esc(i.name)} bigger">${small}</button>` : small;
+function showBig(b) {
+  const big = $("#big"); big.innerHTML = `<button aria-label="Close picture"><img src="${esc(b.dataset.big)}" alt="${esc(b.getAttribute("aria-label").replace(/^See | bigger$/g, ""))}"></button>`;
+  $("img", big).onerror = (e) => { e.target.onerror = null; e.target.src = b.dataset.small.replace(/(assets\.tcgdex\.net\/)(fr|de|es|it|pt)\//, "$1en/"); };
+  $("button", big).onclick = () => big.close(); big.showModal();
+}
+const cardTop = (i, line) => `<div class="top">${bigger(i, pic(i.img && i.img.replace("/low.webp", "/high.webp"), i.name, i.kind === "sealed"))}<div><h2>${esc(i.name)}</h2>
   <p class="soft">${esc([i.set, i.num, line].filter(Boolean).join(", "))}</p><p class="price">${money(price(i))}</p><p class="soft note">${esc(priceNote(i))}</p></div></div>`;
 const googleBtn = (i) => `<a class="btn" target="_blank" rel="noopener" href="${esc(google(i))}">Check it on Google</a>`;
 const closeBtn = (t = "Cancel") => `<button class="btn" data-close>${t}</button>`;
@@ -1001,14 +1018,11 @@ function achievements(got, mine) {
 }
 
 /* ---------- scanning a card ----------
-   Takes a photo, reads the number and the name off it on this device, and searches for them. The photo is never sent anywhere. */
+   Takes a photo and finds the cards whose picture looks most like it. That happens on this device: the photo is never sent anywhere. */
 const TIP = "Make sure the card is well lit, flat and fills the frame";
 let camera = null, reader = null;
-function loadReader() { // the text reader is about 6 MB, so it's only fetched the first time you scan
-  return (reader ??= new Promise((ok, no) => {
-    const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; s.integrity = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F"; s.crossOrigin = "anonymous";
-    s.onload = () => Tesseract.createWorker("eng").then(ok, no); s.onerror = no; document.head.append(s);
-  }).catch((e) => { reader = null; throw e; }));
+function loadReader() { // about 3 MB, so it's only fetched the first time you scan
+  return (reader ??= fetch("scan-data.bin").then((r) => { if (!r.ok) throw new Error("scan-data.bin is missing"); return r.arrayBuffer(); }).then(Scan.open).catch((e) => { reader = null; throw e; }));
 }
 function closeCamera() { if (!camera) return; clearInterval(camera.timer); camera.stream.getTracks().forEach((t) => t.stop()); camera = null; }
 async function openCamera() {
@@ -1021,7 +1035,7 @@ async function openCamera() {
   const video = $("video", dlg), track = stream.getVideoTracks()[0]; video.srcObject = stream; video.play().catch(() => {});
   $("#torch").hidden = !track.getCapabilities?.().torch;
   camera = { stream, video, track, busy: false, timer: setInterval(() => { // warn when it's too dark
-    if (!camera || camera.busy || !video.videoWidth) return;
+    if (!camera || camera.busy || camera.quiet || !video.videoWidth) return;
     const c = photo(40, 56), d = c.getContext("2d").getImageData(0, 0, 40, 56).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
     $("#cam-say").textContent = sum / (40 * 56 * 3) < 45 ? "It's too dark. Find more light" : TIP;
   }, 700) };
@@ -1036,52 +1050,18 @@ function photo(w, h) {
 }
 async function snap() {
   if (!camera || camera.busy) return;
-  camera.busy = true; const say = $("#cam-say"), b = $("#snap"); b.disabled = true; const card = photo(); camera.video.pause();
-  say.textContent = "Reading the card…";
+  camera.busy = true; const say = $("#cam-say"), b = $("#snap"); b.disabled = true; camera.video.pause();
   try {
-    const q = await readCard(card); if (!camera) return;
-    if (q) { dlg.close(); $("#lang").value = "best"; $("#q").value = q; await search(); $("#q").blur(); return toast("Check the number, then tap your card"); }
-    say.textContent = `Couldn't read that one. ${TIP}`;
-  } catch { if (camera) say.textContent = "The card reader couldn't load. Check your internet and try again."; }
-  if (camera) { b.disabled = false; camera.video.play(); setTimeout(() => { if (camera) camera.busy = false; }, 4000); b.onclick = () => { if (camera) camera.busy = false; }; }
-}
-// Cuts out a strip, makes it big and grey, and stretches the contrast so small print is easier to read
-function strip(card, x, y, w, h, wide, flip) {
-  const c = document.createElement("canvas"); c.width = wide; c.height = Math.round((wide * h * card.height) / (w * card.width)); const g = c.getContext("2d", { willReadFrequently: true });
-  g.imageSmoothingQuality = "high"; g.drawImage(card, x * card.width, y * card.height, w * card.width, h * card.height, 0, 0, c.width, c.height);
-  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, bars = new Uint32Array(256); for (let i = 0; i < d.length; i += 4) { d[i] = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; bars[d[i]]++; }
-  let lo = 0, hi = 255, n = d.length / 4, a = 0; while ((a += bars[lo]) < n * 0.02) lo++; a = 0; while ((a += bars[hi]) < n * 0.02) hi--;
-  for (let i = 0; i < d.length; i += 4) { let v = Math.max(0, Math.min(255, ((d[i] - lo) * 255) / Math.max(1, hi - lo))); if (flip) v = 255 - v; d[i] = d[i + 1] = d[i + 2] = v; }
-  g.putImageData(im, 0, 0); return c;
-}
-// Numbers like 199/165, TG12/TG30 or SWSH284 in some text, allowing for O read as 0 and l read as 1
-function cardNumbers(text) {
-  const fix = (s) => { const m = /^(TG|GG|SV|RC)?(.+)$/i.exec(s), d = m[2].replace(/[OoQD]/g, "0").replace(/[Il|]/g, "1"); return /^\d{1,4}$/.test(d) ? (m[1] || "").toUpperCase() + d : ""; };
-  const out = [...text.matchAll(/((?:TG|GG|SV|RC)?[0-9OoQDIl|]{1,4})\s*\/\s*((?:TG|GG|SV|RC)?[0-9OoQDIl|]{2,4})(?![0-9])/g)].map((m) => [fix(m[1]), fix(m[2])]).filter(([a, b]) => a && b).map((p) => p.join("/"));
-  for (const m of text.matchAll(/\b(SWSH|SVP|MEP|SM|XY|BW)\s*(?:EN)?\s*(\d{2,3})\b/g)) out.push(/P$/.test(m[1]) ? `${m[1]} ${m[2]}` : m[1] + m[2]);
-  return [...new Set(out)];
-}
-const nameIn = (text) => { const n = flatName(text), hit = dexNames.find(([x]) => n.includes(x)); return hit ? DEX.names[hit[1] - 1] : ""; };
-// Turns what was read into something to search for
-async function cardQuery(numbers, name) {
-  let good = "";
-  for (const n of numbers) {
-    const r = await lookCards(n, "best"); if (r.note || !r.list.length) continue;
-    if (name && r.list.some((c) => c.text.includes(plain(name)))) return `${name} ${n}`;
-    good ||= n;
-  }
-  return good || name;
-}
-async function readCard(card) {
-  const w = await loadReader(), read = async (c, mode) => { await w.setParameters({ tessedit_pageseg_mode: mode }); return (await w.recognize(c)).data.text; };
-  const name = nameIn(await read(strip(card, 0.03, 0.02, 0.94, 0.12, 1300), "6")) || nameIn(await read(strip(card, 0.03, 0.02, 0.94, 0.12, 1300, true), "6"));
-  let best = "";
-  for (const flip of [false, true]) for (const [x, y] of [[0.02, 0.9], [0.5, 0.9], [0.02, 0.86], [0.5, 0.86]]) {
-    const numbers = cardNumbers(await read(strip(card, x, y, 0.48, 0.09, 1500, flip), "6")); if (!numbers.length) continue;
-    const q = await cardQuery(numbers, name); if (/\d/.test(q) && (!name || q.startsWith(name))) return q;
-    if (/\d/.test(q)) best ||= q;
-  }
-  return best || name;
+    const c = photo(480, 670), s = Scan.shrink(c.getContext("2d").getImageData(0, 0, 480, 670).data, 480, 670); say.textContent = "Finding your card…";
+    const [book, all] = await Promise.all([loadReader(), bookOf("en")]); await new Promise((r) => setTimeout(r, 30)); if (!camera) return;
+    const by = new Map(all.map((x) => [x.id, x])), hits = Scan.find(book, s), list = hits.filter((h) => h.score > Math.max(0.5, hits[0].score - 0.25)).map((h) => by.get(h.id)).filter(Boolean);
+    if (list.length) {
+      dlg.close(); setMode("card"); $("#lang").value = "best"; $("#q").value = list[0].name; clearTimeout(searchTimer); searchRun++;
+      showCards(list, "These look most like your photo, best match first. Check the number before you add it. Not in English? Pick its language above."); $("#q").blur(); scrollTo(0, 0); return;
+    }
+    say.textContent = `Couldn't find that one. ${TIP}, then try again.`;
+  } catch { if (camera) say.textContent = "The card pictures couldn't load. Check your internet and try again."; }
+  b.disabled = false; camera.video.play(); const mine = camera; setTimeout(() => { mine.quiet = false; }, 4000); camera.quiet = true; camera.busy = false;
 }
 
 /* ---------- wishlist ---------- */
@@ -1523,6 +1503,7 @@ document.addEventListener("click", (e) => {
   else if (d.item) viewSheet(d.by, d.item);
   else if (d.card) openCard(d.card);
   else if (d.sealed) openSealed(d.sealed);
+  else if (d.big) showBig(b);
   else if ("close" in d) dlg.close();
   else if (d.kick) {
     const gid = openGroup, p = groupPeople(gid).find((x) => x.id === d.kick);

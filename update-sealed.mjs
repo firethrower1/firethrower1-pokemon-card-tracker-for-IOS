@@ -301,9 +301,18 @@ try {
     }
     if (plan.e) { const list = [...left].filter(IS[plan.e]); if (list.length > 9) { o.e = list.map((x) => x.c).join(","); for (const x of list) left.delete(x); } else console.log("No guaranteed card found for " + name); }
     for (const slot of ["b", "a"]) o[slot] = Object.entries(plan[slot] || {}).map(([test, n]) => [Number((100 / n).toFixed(4)), pool(test)]).filter((x) => x[1]);
+    // Holos: "2" or "1" is how many reverse holos a pack has, "h" means every Rare is a holo and "a" means every card is
+    const shiny = /^(sv|me)\d/.test(id) ? "2h" : size === 10 && /^(swsh|sm|xy|bw|g1|dc1|hgss|col|dp|pl|ex|ecard|lc)/.test(id) ? "1" : /^(30th|cel25|det1|dv1)$/.test(id) ? "a" : ""; if (shiny) o.f = shiny;
+    // Patterned reverse holos, as [percent of packs, "patterns"] for the first reverse holo (p) and the second (m), and the photo of each one
+    const BALLS = { "sv08.5": { p: [[33.1, "P"]], m: [[4.92, "M"]] }, "sv10.5b": { p: [[30.56, "P"], [5.26, "M"]] }, "sv10.5w": { p: [[30.56, "P"], [5.26, "M"]] }, "me02.5": { p: [[79, "PLFQDK"]], m: [[69, "N"]] } }[id], foil = {};
+    if (BALLS) {
+      const PATTERNS = [["M", /\(Master Ball Pattern\)/], ["P", /\(Poke Ball( Pattern)?\)/], ["N", /\(Energy Symbol Pattern\)/], ["L", /\(Love Ball\)/], ["F", /\(Friend Ball\)/], ["Q", /\(Quick Ball\)/], ["D", /\(Dusk Ball\)/], ["K", /\(Team Rocket\)/]], group = shop && [...shop.values()][0].g.groupId;
+      for (const u of usCards) if (u.g.groupId === group) { const code = PATTERNS.find(([, re]) => re.test(u.name))?.[0], card = code && all.find((x) => "curh".includes(x.k) && plainNum(x.c) === plainNum(u.num.split("/")[0])); if (card) (foil[code] ||= []).push(`${card.c}:${u.id}`); }
+      Object.assign(o, BALLS); console.log(`${name}: ` + Object.entries(foil).map(([k, v]) => k + v.length).join(" "));
+    }
     if (!ODDS[id] || /^(sm|cel)/.test(id)) o.est = 1; // an estimate, not a count
     const rows = {}, img = {}; for (const [k, c, pic] of cards) { (rows[k] ||= []).push(c); if (pic) img[c] = pic; }
-    packs.push([id, name, logo || "", Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.join(",")])), { o, ...(size !== 10 && { n: size }), ...(Object.keys(img).length && { img }), ...(photoOf(id, name) && { pack: photoOf(id, name) }) }]);
+    packs.push([id, name, logo || "", Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.join(",")])), { o, ...(size !== 10 && { n: size }), ...(Object.keys(foil).length && { foil: Object.fromEntries(Object.entries(foil).map(([k, v]) => [k, v.join(",")])) }), ...(Object.keys(img).length && { img }), ...(photoOf(id, name) && { pack: photoOf(id, name) }) }]);
   };
   for (const s of (await dexList("en", "sets")).reverse()) { // newest first, and only sets that really came in packs
     const r = bySet.get(s.id), full = r && n(r, "c") >= 12 && n(r, "u") >= 8 && n(r, "r") + n(r, "h") + n(r, "d") >= 6; if (!full && !SMALL[s.id]) continue;

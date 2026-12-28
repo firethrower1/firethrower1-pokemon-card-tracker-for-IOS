@@ -52,7 +52,7 @@ async function sealedInGroup(g) {
   const setName = g.name.replace(/^[A-Z0-9&]+: /, "");
   for (const p of products) {
     const num = p.extendedData.find((e) => e.name === "Number")?.value; if (!num || /^code card/i.test(p.name)) continue;
-    usCards.push({ g, setName, num, id: p.productId, tier: tierOf(p), usd: priceOf.get(p.productId) ?? null, name: p.name.replace(new RegExp("\\s+-\\s+" + num.replace(/[^\w]/g, "\\$&")), "").trim() });
+    usCards.push({ g, setName, num, id: p.productId, tier: tierOf(p), rarity: p.extendedData.find((e) => e.name === "Rarity")?.value || "", usd: priceOf.get(p.productId) ?? null, name: p.name.replace(new RegExp("\\s+-\\s+" + num.replace(/[^\w]/g, "\\$&")), "").trim() });
   }
   const isCard = (p) => p.extendedData.some((e) => ["Number", "Rarity", "HP", "Card Type"].includes(e.name));
   return products
@@ -216,6 +216,71 @@ for (const lang of ["ko", "zh-tw", "zh-cn", "th", "id"]) {
 for (const c of jpCards) if (jpTier.has(c[3])) rare[jpTier.get(c[3])].add(c[5] ? "ja:" + c[5] : "jp:" + c[3]);
 for (const name of ["Special illustration rare", "Illustration rare", "Hyper rare", "Mega Hyper Rare", "Secret Rare", "Shiny rare", "Shiny Ultra Rare", "Shiny rare V", "Shiny rare VMAX"])
   for (const c of await dexList("en", `cards?rarity=eq:${encodeURIComponent(name)}`)) if (!pocket(setOf(c))) rare[TIERS[name.toLowerCase()]].add(c.id);
+// Virtual packs: which cards of each English set are common, uncommon and so on.
+// c common, u uncommon, r rare, h holo, d double rare (ex, V, VMAX), x ultra rare, i illustration rare, s special illustration rare, g gold and secret
+try {
+  const KINDS = { Common: "c", Uncommon: "u", Rare: "r", "Holo Rare": "h", "Rare Holo": "h", "Radiant Rare": "h", "Amazing Rare": "h", "Rare PRIME": "d", "Rare Holo LV.X": "d", LEGEND: "d", "Double rare": "d", "Holo Rare V": "d", "Holo Rare VMAX": "d", "Holo Rare VSTAR": "d", "ACE SPEC Rare": "d", "Mega Attack Rare": "x",
+    "Ultra Rare": "x", "Full Art Trainer": "x", "Shiny rare": "x", "Shiny rare V": "x", "Shiny rare VMAX": "x", "Pikachu Rare": "x", "Illustration rare": "i", "Special illustration rare": "s", "Shiny Ultra Rare": "s", "Hyper rare": "g", "Mega Hyper Rare": "g", "Secret Rare": "g", "Black White Rare": "g", "Futuristic Rare": "g", "RGB Rare": "g" };
+  // The price site spells some of them differently
+  const US = { "Holo Rare": "h", "Shiny Holo Rare": "x", "Shiny Secret Rare": "s", "Rare Ace": "d", "Classic Collection": "s", "Radiant Rare": "h", "Prism Rare": "h", "Rare BREAK": "d", "Mega Hyper Rare": "g", "Shiny Rare": "x", "Hyper Rare": "g", "Double Rare": "d", "Illustration Rare": "i", "Special Illustration Rare": "s" };
+  const usKind = (c) => US[c.rarity] || KINDS[c.rarity] || "c";
+  const bySet = new Map(), kindOf = new Map(), inSet = new Map(), n = (s, k) => s[k]?.length || 0, local = (id) => id.slice(id.lastIndexOf("-") + 1);
+  for (const c of await dexList("en", "cards")) { const s = setOf(c); if (!pocket(s)) (inSet.get(s) || inSet.set(s, []).get(s)).push(c); }
+  for (const [name, k] of Object.entries(KINDS)) for (const c of await dexList("en", `cards?rarity=eq:${encodeURIComponent(name)}`)) {
+    if (pocket(setOf(c)) || /\/en\/tcgp\//.test(c.image || "")) continue;
+    kindOf.set(c.id, k); if (!c.image) continue;
+    const s = bySet.get(setOf(c)) || bySet.set(setOf(c), {}).get(setOf(c)); (s[k] ||= []).push(local(c.id));
+  }
+  // Sets whose cards have no picture there get one from the price site. [set id, name on the price site]
+  const NAMES = [["sm3.5", /^Shining Legends$/], ["sm7.5", /^Dragon Majesty$/], ["cel25", /^Celebrations$/], ["cel25cc", /^Celebrations: Classic/], ["sma", /^Hidden Fates: Shiny/], ["swsh4.5sv", /^Shining Fates: Shiny/], ["swsh9tg", /Brilliant Stars Trainer/], ["swsh10tg", /Astral Radiance Trainer/], ["swsh11tg", /Lost Origin Trainer/], ["swsh12tg", /Silver Tempest Trainer/], ["swsh12.5gg", /Galarian Gallery/], ["30th", /^30th Celebration$/], ["30th-c", /^30th Celebration Classic/], ["det1", /Detective Pikachu/], ["dv1", /^Dragon Vault$/],
+    ...["2011bw", "2012bw", "2014xy", "2015xy", "2016xy", "2017sm", "2018sm", "2019sm", "2022swsh", "2023sv", "2024sv"].map((id) => [id, new RegExp(`McDonald.*${id.slice(0, 4)}`)]), ["2021swsh", /McDonald.*(25th|2021)/]];
+  const plainName = (t) => t.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "");
+  function cardsOf(set) { // every card of a set: [kind, number, picture number if the main site has none]
+    const site = NAMES.find((x) => x[0] === set), us = site ? usCards.filter((c) => site[1].test(c.setName)) : [];
+    return (inSet.get(set) || []).flatMap((c) => {
+      const u = us.find((x) => plainNum(x.num.split("/")[0]) === plainNum(local(c.id)) && plainName(x.name).startsWith(plainName(c.name).slice(0, 4))) || (set === "cel25cc" || set === "30th-c" ? us.find((x) => plainName(x.name).startsWith(plainName(c.name))) : null);
+      return c.image || u ? [[kindOf.get(c.id) || (u ? usKind(u) : "c"), local(c.id), c.image ? 0 : u.id]] : [];
+    });
+  }
+  // Packs with fewer than ten cards, and small sets that were hidden inside a bigger set's packs
+  const SMALL = { "sm3.5": 10, "sm7.5": 10, cel25: 4, "30th": 5, det1: 4, dv1: 5, ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ["pop" + i, 2])), ...Object.fromEntries(NAMES.filter((x) => /^20\d\d/.test(x[0])).map((x) => [x[0], 4])) };
+  const INSIDE = { sm115: "sma", "swsh4.5": "swsh4.5sv", cel25: "cel25cc", swsh9: "swsh9tg", swsh10: "swsh10tg", swsh11: "swsh11tg", swsh12: "swsh12tg", "swsh12.5": "swsh12.5gg", "30th": "30th-c", ex10: "exu" };
+  const packs = [], tidy = (t) => t.toLowerCase().normalize("NFD").replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+  const photos = items.filter((i) => /\bpack\b/i.test(i[1]) && !/case|blister|bundle \[|sleeved|set of|box|display|art bundle|fun pack|poster|sampling|preview|mini tin|special promo|\d+ mini packs/i.test(i[1]));
+  function photoOf(id, name) { // the shop photo of the sealed pack
+    const n = tidy(name), year = name.match(/McDonald.*(20\d\d)/)?.[1], base = { ecard1: "expedition", ex3: "exdragon" }[id] || n;
+    const fits = photos.filter(([, p]) => { const t = tidy(p); return year ? /McDonald/.test(p) && p.includes(year === "2021" ? "25th" : year) : /^usprize/.test(id) ? /Prize Pack Series/.test(p) : t.startsWith(base + "boosterpack") || t.startsWith("xy" + base + "boosterpack") || t.startsWith(base + "minibooster") || t === base + "pack"; });
+    return fits.sort((a, b) => /1st edition/i.test(b[1]) - /1st edition/i.test(a[1]) || a[1].length - b[1].length || b[0] - a[0])[0]?.[0];
+  }
+  // A pack is [id, name, logo, { kind: "card numbers" }, { n: cards in a pack, img: { card: picture number }, pack: picture number of the sealed pack }]. "=" in front of a card means it's a whole card id.
+  const add = (id, name, logo, cards, size) => {
+    const rows = {}, img = {}; for (const [k, c, pic] of cards) { (rows[k] ||= []).push(c); if (pic) img[c] = pic; }
+    packs.push([id, name, logo || "", Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.join(",")])), { ...(size !== 10 && { n: size }), ...(Object.keys(img).length && { img }), ...(photoOf(id, name) && { pack: photoOf(id, name) }) }]);
+  };
+  for (const s of (await dexList("en", "sets")).reverse()) { // newest first, and only sets that really came in packs
+    const r = bySet.get(s.id), full = r && n(r, "c") >= 12 && n(r, "u") >= 8 && n(r, "r") + n(r, "h") + n(r, "d") >= 6; if (!full && !SMALL[s.id]) continue;
+    const cards = SMALL[s.id] ? cardsOf(s.id) : Object.entries(r).flatMap(([k, v]) => v.map((c) => [k, c, 0])); if (cards.length < 8) { console.log("No pictures for " + s.name); continue; }
+    for (const [k, c, pic] of INSIDE[s.id] ? cardsOf(INSIDE[s.id]) : []) cards.push([INSIDE[s.id] === "30th-c" || INSIDE[s.id] === "cel25cc" ? "s" : /^[curh]$/.test(k) ? "x" : k, `=${INSIDE[s.id]}-${c}`, pic]);
+    add(s.id, s.name, s.logo, cards, SMALL[s.id] || 10);
+  }
+  // Packs that only the price site knows about
+  for (const [re, size] of [[/^Trick or Trade/, 3], [/^Prize Pack/, 6], [/^McDonald.*20(2[5-9]|[3-9]\d)/, 4]]) for (const [i, [name]] of extraSets.entries()) if (re.test(name)) {
+    const byId = new Map(usCards.map((c) => [c.id, c])), cards = extraCards.filter((c) => c[0] === i).map((c) => [usKind(byId.get(c[3])), "=us:" + c[3], 0]); if (cards.length >= 8) add("us" + plainName(name).slice(0, 20) + (name.match(/20\d\d/)?.[0] || ""), name, "", cards, size);
+  }
+  // The Chinese Gem Packs: four cards each. Every Pokemon comes in several versions, and the higher the number the rarer it is.
+  const zh = asia["zh-cn"], gem = new Map();
+  for (const c of zh.cards) { const set = zh.sets[c[0]]; if (/^CBB\d+C$/.test(set[0])) (gem.get(set[0]) || gem.set(set[0], { name: set[1], cards: [] }).get(set[0])).cards.push(c); }
+  for (const [id, { name, cards }] of [...gem].sort((a, b) => b[0].localeCompare(a[0], "en", { numeric: true }))) {
+    if (cards.length < 60) continue; // the list isn't finished yet
+    const top = {}; for (const c of cards) { const g = c[1].slice(0, 2); top[g] = Math.max(top[g] || 0, Number(c[1].slice(2))); }
+    add(id, `${name} (Chinese)`, "", cards.map((c) => { const m = top[c[1].slice(0, 2)], at = m < 7 ? 0.5 : (Number(c[1].slice(2)) - 1) / (m - 1); return [at < 0.4 ? "c" : at < 0.6 ? "u" : at < 0.75 ? "r" : at < 0.95 ? "d" : "s", `=zh-cn:${id}-${c[1]}`, 0]; }), 4);
+  }
+  if (packs.length < 80) throw new Error(`only ${packs.length} sets`);
+  await writeFile(new URL("./packs-data.js", import.meta.url), "window.PACKS = " + JSON.stringify({ updated: new Date().toISOString(), sets: packs }) + ";\n");
+  if (process.env.GITHUB_ACTIONS) (await import("node:child_process")).execFileSync("git", ["add", "packs-data.js"], { cwd: new URL(".", import.meta.url) });
+  console.log(`Virtual packs: ${packs.length} sets.`);
+} catch (e) { console.log("The virtual packs were not updated: " + e.message); }
+
 // The camera scanner knows cards by their picture. Anything new since last time is added to scan-data.bin.
 try {
   const { default: Scan } = await import("./scan.js"), { decodePng } = await import("./png.mjs"), file = new URL("./scan-data.bin", import.meta.url), old = await readFile(file);

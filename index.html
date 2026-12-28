@@ -72,6 +72,8 @@ label>select,label>input{margin-top:4px;font-weight:400}
 .seg [aria-pressed=true]{background:var(--sheet)}
 #q{min-height:58px;font-size:22px;font-weight:600}
 .hit{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:10px 0;border-bottom:1px solid var(--line)}
+.pic.gem{background:linear-gradient(135deg,#ffd9ec,#d9d6ff 30%,#bfe9ff 55%,#c9f7df 78%,#fff3c4);color:#17203a;place-items:end center}.pic.gem img{object-fit:contain;padding:8% 6% 24%}.pic.gem span{font-weight:700}
+.zoom.gem{background:linear-gradient(135deg,#ffd9ec,#d9d6ff 30%,#bfe9ff 55%,#c9f7df 78%,#fff3c4)}
 .hit .pic{width:58px;flex:none;border-radius:5px;font-size:10px}
 .hit div:nth-child(2){flex:1;min-width:0}
 .hit>div:empty{display:none}
@@ -95,6 +97,56 @@ label>select,label>input{margin-top:4px;font-weight:400}
 .cam video{width:100%;height:100%;object-fit:cover;display:block}
 .cam-frame{position:absolute;top:50%;left:50%;height:92%;max-width:92%;aspect-ratio:63/88;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px rgb(12 17 34/.55)}
 #cam-say{text-align:center;font-weight:600;margin-top:12px}
+.fan.packs i{background:linear-gradient(160deg,#ff9ac2,#8f7bff 55%,#5cc8ff)}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:16px 14px;margin-top:16px}.packs>.empty{grid-column:1/-1}
+.packs button{min-width:0}
+.pack{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;aspect-ratio:63/100;padding:26px 12px;overflow:hidden;color:#fff;text-align:center;
+  background:linear-gradient(115deg,transparent 30%,rgb(255 255 255/.28) 45%,transparent 60%),linear-gradient(170deg,hsl(var(--h) 62% 42%),hsl(calc(var(--h) + 45) 60% 24%));
+  clip-path:polygon(0 1.5%,4% 0,8% 1.5%,12% 0,16% 1.5%,20% 0,24% 1.5%,28% 0,32% 1.5%,36% 0,40% 1.5%,44% 0,48% 1.5%,52% 0,56% 1.5%,60% 0,64% 1.5%,68% 0,72% 1.5%,76% 0,80% 1.5%,84% 0,88% 1.5%,92% 0,96% 1.5%,100% 0,100% 98.5%,96% 100%,92% 98.5%,88% 100%,84% 98.5%,80% 100%,76% 98.5%,72% 100%,68% 98.5%,64% 100%,60% 98.5%,56% 100%,52% 98.5%,48% 100%,44% 98.5%,40% 100%,36% 98.5%,32% 100%,28% 98.5%,24% 100%,20% 98.5%,16% 100%,12% 98.5%,8% 100%,4% 98.5%,0 100%)}
+.pack.real{aspect-ratio:57/100;background:none;clip-path:none;padding:0}.pack.real:before,.pack.real:after{display:none}.pack.real img{width:100%;height:100%;max-height:none;filter:none;border-radius:6px}.packs button>b{display:block;margin-top:6px;font-size:15px}
+.pack:before,.pack:after{content:"";position:absolute;left:0;right:0;height:14px;background:repeating-linear-gradient(90deg,rgb(255 255 255/.32) 0 2px,transparent 2px 5px)}.pack:before{top:0}.pack:after{bottom:0}
+.pack img{width:92%;max-height:46%;object-fit:contain;filter:drop-shadow(0 2px 5px rgb(0 0 0/.45))}.pack b{font-size:15px;line-height:1.2;text-shadow:0 1px 3px rgb(0 0 0/.5)}
+.stage{display:grid;justify-items:center;text-align:center;gap:6px;padding-top:18px}.stage p{font-weight:600}.stage p.soft{font-weight:400}.stage .btn{margin-top:12px}
+#tear .pack{width:min(64vw,250px)}#tear .pack b{font-size:19px}#tear .pack.torn{animation:tear .65s ease-in forwards}
+@keyframes tear{25%{transform:rotate(-3deg) scale(1.05)}50%{transform:rotate(3deg) scale(1.08);filter:brightness(1.5)}100%{transform:scale(1.35);filter:brightness(3);opacity:0}}
+.flip{width:min(74vw,320px);max-width:calc((100dvh - 330px)*63/88);min-width:180px;margin-bottom:10px;animation:flip .45s ease-out;border-radius:14px}
+@keyframes flip{from{transform:perspective(900px) rotateY(88deg) scale(.92)}}
+.kind-d .pic,.kind-x .pic{box-shadow:0 0 0 2px #ffd76a}.kind-i .pic,.kind-s .pic,.kind-g .pic{box-shadow:0 0 0 3px #ffd76a,0 0 26px 4px #c79bff}
+.fresh{position:absolute;left:5px;top:5px;padding:1px 8px;border-radius:8px;background:#141d38;color:#fff;font-style:normal;font-size:13px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.flip,#tear .pack.torn{animation:none}}
+.gear{display:grid;gap:14px 10px;margin-top:10px;grid-template-columns:repeat(2,1fr)}.gear.shelf-coin{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.gear button{min-width:0;display:grid;justify-items:center;gap:3px;padding:8px;border-radius:16px;background:var(--sheet);border:3px solid transparent}.gear [aria-pressed=true]{border-color:var(--blue)}
+.matart{position:relative;display:block;width:100%;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 50%,var(--b) 0 34%,transparent 34.5%),repeating-radial-gradient(circle at 50% 50%,rgb(255 255 255/.16) 0 2px,transparent 2px 22px),linear-gradient(150deg,var(--a),color-mix(in srgb,var(--a) 65%,#000))}.matart img{position:absolute;inset:6% 0;width:100%;height:88%;object-fit:contain}
+.coin{position:relative;display:grid;place-items:center;width:84px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 28%,var(--b,#fff2b0),var(--a,#d9a21b) 80%);box-shadow:inset 0 0 0 5px #f4c430,inset 0 0 0 7px #a56d06,0 3px 8px rgb(0 0 0/.3)}.coin img{width:66%;height:66%;object-fit:contain}
+.coin.flipping{position:absolute;left:calc(50% - 48px);top:calc(50% - 48px);width:96px;margin:0;z-index:2;animation:coinflip 1.6s cubic-bezier(.3,.1,.4,1) both}@keyframes coinflip{0%{transform:translateY(0) rotateX(0)}45%{transform:translateY(-70px) rotateX(1000deg) scale(1.25)}100%{transform:translateY(0) rotateX(1800deg)}}@media (prefers-reduced-motion:reduce){.coin.flipping{animation:none}}
+.purse{display:flex;align-items:center;justify-content:center;gap:7px;margin:12px 0 6px}.purse i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b0,#f4c430 45%,#c98a0c);box-shadow:inset 0 0 0 2px #b97b08}
+.foes{display:flex;gap:10px;overflow-x:auto;padding:10px 0}.foes button{flex:none;width:96px;padding:10px 6px;border-radius:16px;background:var(--sheet);display:grid;justify-items:center;gap:6px;border:3px solid transparent}.foes b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.foes [aria-pressed=true]{border-color:var(--blue)}#team [aria-pressed=true] .pic{box-shadow:0 0 0 4px var(--blue)}
+.small{display:block;font-size:14px;font-weight:400}.btn:has(.small){display:block}#team .qty{right:4px;top:4px}
+.duel-say{margin:0;padding:8px 12px;color:var(--ink);font-size:15px;min-height:40px;border-radius:14px;background:var(--sheet);font-weight:600;text-align:center}.moves .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}.moves .btn span{font-size:14px;font-weight:400}
+.arena{position:fixed;inset:0;z-index:30;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto 1fr auto auto;gap:4px;overflow:hidden;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));color:#fff;--big:19dvh;--small:9.4dvh;--hand:11.5dvh;
+  background:radial-gradient(circle at 50% 44%,rgb(255 255 255/.26) 0 120px,transparent 121px),repeating-radial-gradient(circle at 50% 44%,rgb(255 255 255/.1) 0 2px,transparent 2px 30px),linear-gradient(180deg,#5b6fc4,#3f8fb3 48%,#2c7f86)}
+.arena>.matart{position:absolute;inset:0;height:100%;aspect-ratio:auto;border-radius:0;z-index:-1}.arena>.matart img{inset:22% 0;height:46%}
+.abar{display:flex;justify-content:space-between;align-items:center}.abar button,.abar b{padding:0 14px;height:36px;line-height:36px;border-radius:99px;background:rgb(15 21 42/.72);color:#fff;font-size:14px;font-weight:700;min-height:0}.abar button:disabled{opacity:.4}
+.half{display:flex;flex-direction:column;justify-content:center;gap:12px;min-height:0;position:relative}.backs{position:absolute;right:0;top:0;display:flex}.backs i{width:16px;height:22px;margin-left:-7px;border-radius:3px;border:1.5px solid #fff;background:#2f4fd4}
+.front{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}.edge{display:grid;justify-items:start;gap:6px;min-width:0}.edge b{max-width:100%;padding:3px 10px;border-radius:99px;background:rgb(15 21 42/.72);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.edge.right{justify-items:end;padding-right:6px}
+.points{display:flex;gap:5px;padding:5px 7px;border-radius:99px;background:rgb(15 21 42/.72)}.points i{width:15px;height:15px;border-radius:50%;box-shadow:inset 0 0 0 2px rgb(255 255 255/.55)}.points i.on{background:#ffd54a;box-shadow:0 0 8px #ffd54a}
+.pile{display:grid;place-items:center;width:40px;aspect-ratio:63/88;border-radius:6px;border:2px solid #fff;background:repeating-linear-gradient(135deg,#2746c7 0 6px,#3b5be0 6px 12px);box-shadow:3px 3px 0 #1c2f86,6px 6px 0 #16256b}.pile span{padding:0 6px;border-radius:99px;background:#fff;color:#17203a;font-weight:800;font-size:14px}
+.bench{display:flex;justify-content:center;gap:14px}.mon,.spot{position:relative;display:block;padding:0;flex:none;height:var(--small);aspect-ratio:63/88}.mon.lead,.spot.lead{height:var(--big)}.spot{border-radius:7px;border:2px dashed rgb(255 255 255/.45)}.mon .pic{height:100%;width:100%;border-radius:6px;font-size:10px;box-shadow:0 4px 12px rgb(0 0 0/.35)}
+.mon.can .pic,.zone.can,.hand2 .can .pic{box-shadow:0 0 0 3px #ffe27a,0 0 18px 4px #ffe27aaa}.mon.sel .pic,.hand2 .sel .pic{box-shadow:0 0 0 3px #fff,0 0 18px 4px #ffffffaa}
+.mon .hp{position:absolute;left:-4px;right:-4px;bottom:-6px;height:17px;border-radius:9px;background:#1b2338;overflow:hidden;box-shadow:0 1px 4px rgb(0 0 0/.4)}.hp i{display:block;height:100%;background:#2f9e5b;transition:width .4s}.hp.low i{background:#d63a3a}.hp em{position:absolute;inset:0;text-align:center;font-size:12px;line-height:17px;font-weight:800;font-style:normal;color:#fff;text-shadow:0 1px 2px #000}.lead .hp{height:20px}.lead .hp em{font-size:14px;line-height:20px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px rgb(255 255 255/.8),0 1px 2px rgb(0 0 0/.45);vertical-align:-2px}.dots{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;flex-wrap:wrap;gap:2px}.lead .dots{bottom:18px}.mon:not(.lead) .dot{width:11px;height:11px}
+.ill{position:absolute;left:50%;top:-8px;transform:translateX(-50%);padding:1px 8px;border-radius:99px;background:#7a2fa0;font-size:12px;font-weight:700;white-space:nowrap}
+.mid{position:relative;display:grid;justify-items:center;margin:8px 0}.mid .duel-say{margin:0;padding:6px 14px;min-height:34px;border-radius:12px;background:rgb(255 255 255/.94);color:#17203a;font-size:14px;line-height:1.35;font-weight:600;text-align:center;max-width:100%}
+.flips{position:absolute;bottom:calc(100% + 4px);z-index:4;display:flex;gap:6px;animation:flips 1.9s both}.flips .coin{width:50px;box-shadow:inset 0 0 0 3px #f4c430,0 3px 8px rgb(0 0 0/.4)}.flips span{display:grid;justify-items:center;opacity:.6}.flips .h{opacity:1}.flips b{font-size:12px;padding:0 6px;border-radius:9px;background:#17203a}@keyframes flips{0%{transform:translateY(20px) scale(.6);opacity:0}20%,85%{transform:none;opacity:1}100%{opacity:0}}
+.tools{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:calc(var(--hand) + 18px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:8px;z-index:2}.zone{display:grid;place-items:center;width:54px;height:54px;padding:0;border-radius:50%;background:rgb(15 21 42/.72)}.zone>.dot{width:30px;height:30px;box-shadow:inset 0 0 0 3px rgb(255 255 255/.85)}.zone small{position:absolute;margin-top:66px;font-size:11px;white-space:nowrap;color:#fff;text-shadow:0 1px 2px #000}.zone small .dot{width:10px;height:10px;box-shadow:inset 0 0 0 1px #fff;vertical-align:-1px}
+.end{margin-top:10px;min-height:40px;padding:0 12px;border-radius:99px;background:rgb(15 21 42/.6);color:#fff;font-size:14px;font-weight:700;opacity:.75}.end.go{background:#fff;color:#17203a;opacity:1}.end:disabled{opacity:.55}
+.hand2{display:flex;justify-content:center;height:var(--hand);padding:0 4px;margin-top:4px;z-index:1}.hand2 button{position:relative;height:100%;aspect-ratio:63/88;flex:none;padding:0;margin:0 clamp(-34px,calc((100vw - 40px - var(--n)*var(--hand)*.716)/var(--n)/2),4px)}.hand2 .pic{width:100%;height:100%;border-radius:6px;font-size:10px;box-shadow:0 2px 8px rgb(0 0 0/.4)}.hand2 button:not(.can) .pic{filter:brightness(.72)}.hand2 .sel{transform:translateY(-14px);z-index:3}
+.sheet2{position:absolute;left:8px;right:8px;bottom:calc(var(--hand) + 22px + env(safe-area-inset-bottom));z-index:6;display:grid;grid-template-columns:92px 1fr;gap:12px;max-width:520px;max-height:62dvh;overflow:auto;margin:auto;padding:14px;border-radius:20px;background:var(--sheet);color:var(--ink);box-shadow:0 10px 40px rgb(0 0 0/.5)}.sheet2 p{font-size:14px;color:var(--soft);margin:2px 0 6px}.sheet2 .btn{min-height:42px;margin-top:8px}.sheet2 .peek{padding:0;align-self:start}.x{position:absolute;right:8px;top:8px;width:40px;height:40px;font-size:24px;line-height:1;z-index:2}.sheet2.over{grid-template-columns:1fr;text-align:center;bottom:auto;top:30%}
+.atk{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 8px;width:100%;margin-top:6px;padding:8px 10px;border-radius:12px;text-align:left;background:var(--sleeve)}button.atk{background:var(--blue);color:var(--on-blue)}button.atk:disabled{opacity:.45}.atk em{font-style:normal;font-weight:800;font-size:18px}.atk small{grid-column:1/-1;font-size:12px;line-height:1.35}
+.hitnum{position:absolute;left:-20px;right:-20px;top:28%;text-align:center;font-size:40px;font-weight:900;color:#fff;-webkit-text-stroke:2px #a81616;text-shadow:0 2px 6px #000;animation:hitnum 1.1s ease-out both}.hitnum.heal{-webkit-text-stroke-color:#1c7a43}@keyframes hitnum{0%{transform:scale(.3);opacity:0}20%{transform:scale(1.25);opacity:1}70%{transform:translateY(-14px);opacity:1}100%{transform:translateY(-34px);opacity:0}}
+.mon.grew .pic{animation:grew .8s}@keyframes grew{30%{filter:brightness(3);transform:scale(1.12)}}
+@media (orientation:landscape) and (max-height:560px){.arena{--big:33dvh;--small:17dvh;--hand:18dvh;grid-template:auto 1fr auto auto/minmax(0,1fr) minmax(0,1fr)}.abar,.mid,.hand2{grid-column:1/-1}.half.mine{grid-area:2/1}.half.foe{grid-area:2/2;flex-direction:column-reverse}.mid{grid-row:3;margin:2px 0}.hand2{grid-row:4}.half{gap:10px}.tools{right:calc(50% - 27px);bottom:calc(var(--hand) + 60px)}.half.mine .edge.right,.half.foe .edge:first-child{visibility:visible}.arena>.matart img{inset:10% 0;height:70%}.sheet2{bottom:8px;max-height:92dvh}.sheet2.over{top:8px}}
+.mon.hurt .pic{animation:hurt .4s}
 .goals{list-style:none;margin:0;padding:0}
 .goal{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .goal>div{flex:1;min-width:0}.goal b,.goal div .soft{display:block}
@@ -147,7 +199,7 @@ label>select,label>input{margin-top:4px;font-weight:400}
 .posts legend{font-size:14px;font-weight:600;padding:0}
 .posts label{display:flex;align-items:center;gap:12px;min-height:44px;margin:0;font-size:16px}
 .posts input{width:24px;height:24px;margin:0;accent-color:var(--blue);flex:none}
-.tag{display:inline-block;border-radius:8px;padding:1px 8px;font-size:14px;font-weight:700;background:var(--sleeve)}
+.tag{display:inline-block;border-radius:8px;padding:1px 8px;font-size:14px;font-weight:700;background:var(--sleeve);color:var(--ink)}
 .tag.yes{background:#b0efca;color:#17203a}
 .count{min-width:30px;border-radius:15px;padding:3px 9px;text-align:center!important;background:var(--sleeve)}
 .count.some{background:var(--blue);color:var(--on-blue)}
@@ -165,9 +217,10 @@ nav [aria-current=page]{background:var(--sleeve);color:var(--ink)}
 dialog{border:0;padding:0;background:var(--sheet);color:var(--ink);width:100%;max-width:520px;max-height:92dvh;margin:auto auto 0;
   border-radius:22px 22px 0 0;overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#0b1022a6}
-#big{max-width:none;max-height:none;width:100vw;height:100dvh;margin:0;border-radius:0;background:#0b1022f2}
-#big button{width:100%;height:100%;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
-#big img{max-width:100%;max-height:calc(100dvh - 40px);width:min(100%,620px);object-fit:contain;border-radius:4.5% / 3.2%}
+#card-big{max-width:none;max-height:none;width:100vw;height:100dvh;margin:0;border-radius:0;background:#0b1022;overflow:hidden}
+.zoom{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.zoom img{max-width:calc(100vw - 32px);max-height:calc(100dvh - 40px);width:620px;object-fit:contain;border-radius:4.5% / 3.2%;-webkit-touch-callout:none;will-change:transform}
+#big-close{position:absolute;width:auto;margin:0;padding:0 22px;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));background:#fff;color:#17203a}
 .bigger{flex:none;align-self:flex-start;cursor:zoom-in}
 @media (min-width:640px){dialog{margin:auto;border-radius:22px}}
 .in{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
@@ -178,6 +231,7 @@ dialog::backdrop{background:#0b1022a6}
 .step{display:flex;align-items:center;gap:6px;margin-top:4px}
 .step button{width:48px;height:46px;border-radius:12px;background:var(--sleeve);font-size:22px;font-weight:700}
 .step output{min-width:40px;text-align:center;font-size:20px;font-weight:700}
+body:has(.arena) #toast{top:calc(54px + env(safe-area-inset-top));bottom:auto;z-index:40}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--page);
   padding:12px 18px;border-radius:14px;font-weight:600;max-width:90vw;z-index:3}
 </style>
@@ -192,6 +246,10 @@ dialog::backdrop{background:#0b1022a6}
 
 <main>
   <section id="tab-home" hidden></section>
+  <section id="tab-packs" hidden></section>
+  <section id="tab-pack" hidden></section>
+  <section id="tab-duel" hidden></section>
+  <section id="tab-gear" hidden></section>
   <section id="tab-login" hidden></section>
   <section id="tab-cube" hidden></section>
   <section id="tab-paint" hidden></section>
@@ -227,7 +285,7 @@ dialog::backdrop{background:#0b1022a6}
   <button data-tab="shops">Shops</button>
 </nav>
 <dialog id="dlg"></dialog>
-<dialog id="big" aria-label="Card picture"></dialog>
+<dialog id="card-big" aria-label="Card picture"></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script src="config.js"></script>
@@ -235,7 +293,9 @@ dialog::backdrop{background:#0b1022a6}
 <script src="shops-data.js"></script>
 <script src="pokemon-data.js"></script>
 <script src="cube.js"></script>
+<script src="battle.js"></script>
 <script src="scan.js"></script>
+<script src="packs-data.js" defer></script>
 <script>
 "use strict";
 /* ---------- small helpers ---------- */
@@ -283,7 +343,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const local = read("dex-local", { rates: { EUR: 1.19, USD: 1.28 }, ratesAt: 0, prices: {} });
 let session = ONLINE ? read("dex-session", {}) : { uid: "solo", name: "You" };
 let me, chats;
-function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); me.wish ??= {}; me.got ??= {}; chats = read("dex-chats-" + session.uid, {}); }
+function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); me.wish ??= {}; me.got ??= {}; me.vc ??= {}; me.duel ??= { w: 0, l: 0, t: 0 }; me.duel.e ??= 0; me.duel.s ??= 0; me.gear ??= {}; me.use ??= { t: 0 }; chats = read("dex-chats-" + session.uid, {}); }
 loadUser(); if (ONLINE && session.uid) navigator.storage?.persist?.().catch(() => {});
 function save() {
   if (!session.uid) return;
@@ -308,7 +368,7 @@ function groupCards(gid) {
 }
 const groupPeople = (gid) => Object.entries({ [session.uid]: { name: session.name, joined: 0 }, ...chats[gid]?.members })
   .map(([id, m]) => ({ id, name: String(m.name), joined: m.joined, pic: id === session.uid ? me.profile?.pic : m.pic,
-    got: id === session.uid ? Object.keys(me.got) : String(m.got || "").split(","),
+    got: id === session.uid ? Object.keys(me.got) : String(m.got || "").split(","), vcb: String(m.vcb || ""),
     wish: (id === session.uid ? myWish() : Object.values(m.wish || {}).filter((i) => typeof i?.name === "string")).map((i) => ({ ...i, by: id })) }));
 const groupName = (gid) => chats[gid]?.name || me.groups[gid]?.name || "Group";
 
@@ -441,6 +501,10 @@ function mergeMine(remote) {
   for (const [id, r] of Object.entries(remote?.groups || {})) if (r?.updated && !(me.groups[id]?.updated >= r.updated)) me.groups[id] = r;
   for (const [id, r] of Object.entries(remote?.wish || {})) if (r?.updated && !(me.wish[id]?.updated >= r.updated)) me.wish[id] = r;
   for (const [id, at] of Object.entries(remote?.got || {})) if (!(me.got[id] <= at)) me.got[id] = at;
+  for (const [id, v] of Object.entries(remote?.vc || {})) if (!(me.vc[id]?.t >= v.t)) me.vc[id] = v;
+  if (remote?.duel) for (const k of ["w", "l", "e", "s", "t"]) me.duel[k] = Math.max(me.duel[k] || 0, remote.duel[k] || 0); // these only ever go up, so two devices can't undo each other
+  Object.assign(me.gear, remote?.gear); if (remote?.use?.t > me.use.t) me.use = remote.use;
+  if (remote?.starter && (!me.starter || remote.starter.t < me.starter.t)) me.starter = remote.starter; // the first one you opened counts
   tidyWish();
   me.shops = remote?.shops || {};
   if (remote?.profile?.updated > (me.profile?.updated || 0)) me.profile = remote.profile;
@@ -462,6 +526,11 @@ function sync() {
         if (!o || r.updated > o.updated || (r.priced || 0) > (o.priced || 0)) patch[`${box}/${id}`] = r;
       }
       for (const [id, at] of Object.entries(me.got)) if (!remote.got?.[id]) patch["got/" + id] = at;
+      for (const [id, v] of Object.entries(me.vc)) if (!(remote.vc?.[id]?.t >= v.t)) patch["vc/" + id] = v;
+      if (["w", "l", "e", "s"].some((k) => me.duel[k] > (remote.duel?.[k] || 0))) patch.duel = me.duel;
+      for (const k of Object.keys(me.gear)) if (!remote.gear?.[k]) patch["gear/" + k] = me.gear[k];
+      if (me.use.t > (remote.use?.t || 0)) patch.use = me.use;
+      if (me.starter && me.starter.t !== remote.starter?.t) patch.starter = me.starter;
       if (me.profile && me.profile.updated > (remote.profile?.updated || 0)) patch.profile = me.profile;
       if (Object.keys(patch).length) await db("users/" + uid0, "PATCH", patch);
       for (const g of myGroups()) await syncGroup(g.id, uid0);
@@ -496,10 +565,10 @@ async function syncGroup(gid, uid0) {
   for (const i of myCards()) { const o = theirs[i.id]; if (!o || JSON.stringify(sorted(wire(i, gid))) !== JSON.stringify(sorted(o))) patch[`cards/${uid0}/${i.id}`] = wire(i, gid); }
   for (const id of Object.keys(theirs)) if (!me.cards[id] || me.cards[id].deleted) patch[`cards/${uid0}/${id}`] = null;
   const seat = chats[gid].members[uid0], myPic = me.profile?.pic || null;
-  const got = Object.keys(me.got).sort().join(",");
+  const got = Object.keys(me.got).sort().join(","), vcb = window.PACKS ? bestVc().join(",") : seat.vcb || "";
   // Your wishlist and achievements sit beside your name and picture, so everyone in the group can see it
   const wish = Object.fromEntries(myWish().map((i) => [i.id, wire(i)])), flat = (w) => JSON.stringify(sorted(w || {}).map(([k, i]) => [k, sorted(i)]));
-  if ((seat.pic || null) !== myPic || flat(seat.wish) !== flat(wish) || (seat.got || "") !== got) { patch[`members/${uid0}`] = { name: session.name, joined: seat.joined, pic: myPic, wish, got: got || null }; }
+  if ((seat.pic || null) !== myPic || flat(seat.wish) !== flat(wish) || (seat.got || "") !== got || (seat.vcb || "") !== vcb) { patch[`members/${uid0}`] = { name: session.name, joined: seat.joined, pic: myPic, wish, got: got || null, vcb: vcb || null }; }
   if (Object.keys(patch).length) {
     patch.stamp = Date.now();
     const news = myCards().some((i) => i.posts?.[gid] && i.posts[gid] !== theirs[i.id]?.posted);
@@ -787,10 +856,11 @@ function findSealed(text) {
 }
 const sealedImg = (id) => `https://tcgplayer-cdn.tcgplayer.com/product/${id}_200w.jpg`;
 // Only load pictures from the two card sites, because other people's cards arrive over the internet.
-const safeImg = (u) => /^https:\/\/(assets\.tcgdex\.net|tcgplayer-cdn\.tcgplayer\.com)\//.test(u) ? u : "";
+const ART = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/"; // for cards nobody has a photo of
+const safeImg = (u) => /^https:\/\/(assets\.tcgdex\.net|tcgplayer-cdn\.tcgplayer\.com)\//.test(u) || u.startsWith(ART) ? u : "";
 // Some pictures are missing in other languages, so try the English one before giving up
 function noPic(el) { const next = el.src.replace(/(assets\.tcgdex\.net\/)(fr|de|es|it|pt)\//, "$1en/"); if (next === el.src) el.remove(); else el.src = next; }
-const pic = (img, name, box, extra = "") => `<div class="pic${box ? " box" : ""}"><span>${esc(name)}</span>${
+const pic = (img, name, box, extra = "") => `<div class="pic${box ? " box" : ""}${String(img || "").startsWith(ART) ? " gem" : ""}"><span>${esc(name)}</span>${
   safeImg(img) ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="noPic(this)">` : ""}${extra}</div>`;
 
 let mode = "card", searchRun = 0, searchTimer;
@@ -921,11 +991,22 @@ dlg.addEventListener("click", (e) => {
 function show(html) { dlg.innerHTML = `<div class="in">${html}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 // Tapping the picture shows it as big as the screen allows
 const bigger = (i, small) => safeImg(i.img) ? `<button class="bigger" data-big="${esc(i.img.replace("/low.webp", "/high.webp").replace("_200w.jpg", "_in_1000x1000.jpg"))}" data-small="${esc(i.img)}" aria-label="See ${esc(i.name)} bigger">${small}</button>` : small;
-function showBig(b) {
-  const big = $("#big"); big.innerHTML = `<button aria-label="Close picture"><img src="${esc(b.dataset.big)}" alt="${esc(b.getAttribute("aria-label").replace(/^See | bigger$/g, ""))}"></button>`;
-  $("img", big).onerror = (e) => { e.target.onerror = null; e.target.src = b.dataset.small.replace(/(assets\.tcgdex\.net\/)(fr|de|es|it|pt)\//, "$1en/"); };
-  $("button", big).onclick = () => big.close(); big.showModal();
+function showBig(b) { // pinch or double tap to zoom, drag to move around. Only Close closes it, so fingers on the card never do.
+  const big = $("#card-big"); big.innerHTML = `<div class="zoom"><img draggable="false" src="${esc(b.dataset.big)}" alt="${esc(b.getAttribute("aria-label").replace(/^See | bigger$/g, ""))}"></div><button class="btn" id="big-close">Close</button>`;
+  if (b.dataset.big.startsWith(ART)) $(".zoom", big).classList.add("gem");
+  const box = $(".zoom", big), img = $("img", big), at = new Map(); let k = 1, x = 0, y = 0, tapped = 0, tapX = 0, tapY = 0, moved = 0;
+  img.onerror = () => { img.onerror = null; img.src = b.dataset.small.replace(/(assets\.tcgdex\.net\/)(fr|de|es|it|pt)\//, "$1en/"); };
+  const mid = () => { const p = [...at.values()], r = box.getBoundingClientRect(); return { x: p.reduce((n, q) => n + q.x, 0) / p.length - r.left - r.width / 2, y: p.reduce((n, q) => n + q.y, 0) / p.length - r.top - r.height / 2, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 }; };
+  const draw = (smooth) => { const mx = Math.max(0, (img.offsetWidth * k - box.clientWidth) / 2 + 20) * (k > 1), my = Math.max(0, (img.offsetHeight * k - box.clientHeight) / 2 + 20) * (k > 1); x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y)); img.style.transition = smooth ? "transform .2s" : "none"; img.style.transform = `translate(${x}px,${y}px) scale(${k})`; };
+  const zoom = (to, c) => { to = Math.max(1, Math.min(6, to)); x = c.x - (c.x - x) * to / k; y = c.y - (c.y - y) * to / k; k = to; };
+  box.onpointerdown = (e) => { box.setPointerCapture(e.pointerId); at.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (at.size === 1) moved = 0; else moved = 99; };
+  box.onpointermove = (e) => { if (!at.has(e.pointerId)) return; const a = mid(); at.set(e.pointerId, { x: e.clientX, y: e.clientY }); const c = mid(); moved += Math.abs(c.x - a.x) + Math.abs(c.y - a.y); x += c.x - a.x; y += c.y - a.y; if (a.d && c.d) zoom(k * c.d / a.d, c); draw(); };
+  box.onpointerup = (e) => { const c = at.size === 1 ? mid() : null; at.delete(e.pointerId); if (!c || moved > 12) return; if (e.timeStamp - tapped < 350 && Math.hypot(c.x - tapX, c.y - tapY) < 40) { tapped = 0; zoom(k > 1 ? 1 : 2.5, c); draw(true); } else { tapped = e.timeStamp; tapX = c.x; tapY = c.y; } };
+  box.onpointercancel = (e) => at.delete(e.pointerId);
+  box.onwheel = (e) => { e.preventDefault(); const r = box.getBoundingClientRect(); zoom(k * Math.exp(-e.deltaY / 300), { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }); draw(); };
+  showBig.fit = () => { if (big.open) draw(); }; big.showModal();
 }
+addEventListener("resize", () => showBig.fit?.());
 const cardTop = (i, line) => `<div class="top">${bigger(i, pic(i.img && i.img.replace("/low.webp", "/high.webp"), i.name, i.kind === "sealed"))}<div><h2>${esc(i.name)}</h2>
   <p class="soft">${esc([i.set, i.num, line].filter(Boolean).join(", "))}</p><p class="price">${money(price(i))}</p><p class="soft note">${esc(priceNote(i))}</p></div></div>`;
 const googleBtn = (i) => `<a class="btn" target="_blank" rel="noopener" href="${esc(google(i))}">Check it on Google</a>`;
@@ -1064,6 +1145,274 @@ async function snap() {
   b.disabled = false; camera.video.play(); const mine = camera; setTimeout(() => { mine.quiet = false; }, 4000); camera.quiet = true; camera.busy = false;
 }
 
+/* ---------- virtual packs ----------
+   Just for fun, and free. These cards are kept apart from your real ones, so they never count towards your collection or its price. */
+const packs = { mine: false, text: "", sort: "new" }, pack = { set: null, cards: null, at: 0, shown: "" };
+// Coins: you start with some, winning battles earns more, and packs cost some. e is everything earned and s everything spent.
+const START = 1000, PRICE = 250, PRIZE = 500, coins = () => Math.max(0, START + me.duel.e - me.duel.s), num = (n) => n.toLocaleString("en-GB");
+const purse = () => `<p class="purse"><i></i><b>${num(coins())}</b> coins</p>`;
+const KIND = { c: "Common", u: "Uncommon", r: "Rare", h: "Holo rare", d: "Double rare", x: "Ultra rare", i: "Illustration rare", s: "Special illustration rare", g: "Gold or secret rare" }, RANKS = "curhdxisg";
+const vcKey = (id) => id.replaceAll(".", "~"), vcId = (key) => key.replaceAll("~", "."); // the database doesn't allow dots in names
+const hue = (id) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) * 137 % 360;
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+function dealPack(rows, size = 10) { // rows: kind -> card numbers. Usually ten cards, the best one last. The chances are close to real packs.
+  const weighted = (odds) => { const has = Object.entries(odds).filter(([k]) => rows[k]?.length); let n = Math.random() * has.reduce((a, [, w]) => a + w, 0); for (const [k, w] of has) if ((n -= w) <= 0) return k; return has[0]?.[0] || pick(Object.keys(rows).filter((k) => rows[k].length)); };
+  const taken = new Set(), take = (k) => { let c; for (let t = 0; t < 20; t++) { c = pick(rows[k]); if (!taken.has(c)) break; } taken.add(c); return [k, c]; };
+  if (size === 10 && Math.random() < 1 / 500 && ["d", "x", "i", "s", "g", "h"].some((k) => rows[k]?.length)) return Array.from({ length: 10 }, () => take(weighted({ d: 5, x: 5, i: 6, s: 3, g: 2, h: 0.5 }))).sort((a, b) => RANKS.indexOf(a[0]) - RANKS.indexOf(b[0])); // a very lucky pack
+  const out = size === 10 ? [...Array(5).fill({ c: 1 }), ...Array(3).fill({ u: 1 }), { c: 50, u: 32, r: 9, i: 8, s: 1 }].map((odds) => take(weighted(odds))) : Array.from({ length: size - 1 }, () => take(weighted({ c: 60, u: 38, r: 2 })));
+  out.push(take(weighted({ r: 60, h: 22, d: 13, x: 5.5, s: 1.5, g: 1 })));
+  return out.sort((a, b) => RANKS.indexOf(a[0]) - RANKS.indexOf(b[0]));
+}
+const packArt = (s, big) => s[4]?.pack ? `<span class="pack real"><img src="${sealedImg(s[4].pack).replace("_200w.jpg", big ? "_in_1000x1000.jpg" : "_400w.jpg")}" alt="" loading="lazy" onerror="this.parentNode.outerHTML=drawnPack(PACKS.sets.find((s)=>s[0]==='${esc(s[0])}'))"></span>` : drawnPack(s);
+const drawnPack = (s) => `<span class="pack" style="--h:${hue(s[0])}">${s[2] ? `<img src="${esc(safeImg(s[2] + ".webp") || "")}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(s[1])}</b></span>`;
+const packSwitch = (at) => `<div class="seg"><button data-vc="0" aria-pressed="${!at && !packs.mine}">Packs</button><button data-vc="1" aria-pressed="${!at && packs.mine}">My cards</button><button id="to-duel">Battle</button><button id="to-gear" aria-pressed="${at === "shop"}">Shop</button></div>${purse()}`;
+const vcSig = () => coins() + Object.entries(me.vc).map(([k, v]) => k + v.n).join() + packs.sort;
+let vcShown = "";
+function renderPacks(el) {
+  if (!window.PACKS) { el.innerHTML = `<p class="empty">The file packs-data.js is missing. Put it next to index.html.</p>`; return; }
+  if (packs.mine) { if (!$("#vc", el) || vcShown !== vcSig()) renderVc(el); return; }
+  if ($("#pack-q")) { $(".purse", el).outerHTML = purse(); return; }
+  el.innerHTML = packSwitch() + `<p class="soft">Every pack costs ${PRICE} coins. Win a battle to earn ${PRIZE}. The cards go in your virtual collection, not your real one.</p><label>Search packs<input id="pack-q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Evolving Skies"></label><div class="packs" id="pack-list"></div>`;
+  $("#pack-q").value = packs.text; $("#pack-q").oninput = (e) => { packs.text = e.target.value; fillPacks(); }; fillPacks();
+}
+function fillPacks() {
+  const words = plain(packs.text).split(/\s+/).filter(Boolean), list = window.PACKS.sets.filter((s) => words.every((w) => plain(s[1] + " " + s[0]).includes(w))), box = $("#pack-list");
+  box.innerHTML = list.length ? "" : `<p class="empty">No packs match that.</p>`; if (list.length) showAll(box, list, (s) => `<button data-pack="${esc(s[0])}" aria-label="Open ${esc(s[1])}">${packArt(s)}${s[4]?.pack ? `<b>${esc(s[1])}</b>` : ""}</button>`);
+}
+async function renderVc(el) {
+  const sig = vcSig(), all = Object.entries(me.vc).map(([k, v]) => ({ id: vcId(k), ...v })); vcShown = sig;
+  const total = all.reduce((n, v) => n + v.n, 0);
+  el.innerHTML = packSwitch() + (total ? `<h2 id="vc">${plural(total, "virtual card")}</h2><p class="soft">${all.length} different. They don't count in your real collection.</p>
+    <label>Sort by<select id="vc-sort"><option value="new">Newest first</option><option value="rare">Rarest first</option><option value="many">Most copies</option></select></label><div class="grid"><p class="soft">Getting your cards…</p></div>` : `<div class="empty" id="vc"><h2>No virtual cards yet</h2><p class="soft" style="margin-top:6px">Open a pack and everything in it lands here.</p><button class="btn main" data-vc="0">Look at packs</button></div>`);
+  if (!total) return;
+  $("#vc-sort").value = packs.sort; $("#vc-sort").onchange = (e) => { packs.sort = e.target.value; renderVc(el); };
+  try {
+    const by = await vcBook(), kinds = vcKinds(); if (vcShown !== sig || !$("#vc-sort")) return;
+    const list = all.map((v) => ({ ...v, c: by.get(v.id), k: kinds.get(v.id) || "c" })).filter((v) => v.c).sort((a, b) => packs.sort === "many" ? b.n - a.n || b.t - a.t : packs.sort === "rare" ? RANKS.indexOf(b.k) - RANKS.indexOf(a.k) || b.t - a.t : b.t - a.t || RANKS.indexOf(b.k) - RANKS.indexOf(a.k));
+    const box = $(".grid", el); box.innerHTML = ""; showAll(box, list, (v) => vcSlot(v.c, v.k, v.n));
+  } catch { if ($(".grid", el)) $(".grid", el).innerHTML = `<p class="soft">Couldn't reach the card list. Check your internet and try again.</p>`; }
+}
+const PROMOS = { "mep-082": 706135, "mep-083": 706129, "mep-084": 706137, "mep-085": 706133 }; // the special card in each starter deck, and its picture
+const packId = (set, t) => t[0] === "=" ? t.slice(1) : `${set}-${t}`; // "=" means it's already a whole card id
+const bigImg = (c) => c.pic ? c.pic.replace("_200w.jpg", "_in_1000x1000.jpg") : c.image ? c.image + "/high.webp" : "";
+let vcCards; async function vcBook() { // every card that can come out of a pack
+  if (vcCards) return vcCards;
+  const [cards, extra, zh] = await Promise.all([cardBook(), extraBook(), bookOf("zh-cn")]), all = new Map(cards.map((c) => [c.id, c]));
+  for (const c of extra) all.set(c.id, c);
+  for (const c of zh) if (/:CBB\d+C-/.test(c.id)) { const n = dexOf({ kind: "card", name: c.name }); all.set(c.id, n && !cardImg(c) ? { ...c, pic: `${ART}${n}.png` } : c); }
+  for (const [id, , , , more] of window.PACKS.sets) for (const [t, n] of Object.entries(more?.img || {})) { const c = all.get(packId(id, t)); if (c && !c.image) all.set(c.id, { ...c, pic: sealedImg(n) }); }
+  for (const [id, n] of Object.entries(PROMOS)) { const c = all.get(id); if (c && !c.image) all.set(id, { ...c, pic: sealedImg(n) }); }
+  return (vcCards = all);
+}
+let kindMap; const vcKinds = () => (kindMap ??= new Map(window.PACKS.sets.flatMap(([id, , , rows]) => Object.entries(rows).flatMap(([k, v]) => v.split(",").map((n) => [packId(id, n), k]))).concat(Object.keys(PROMOS).map((id) => [id, "h"]))));
+const vcSlot = (c, k, n, fresh) => `<button class="slot kind-${k}" data-big="${esc(bigImg(c))}" data-small="${esc(cardImg(c))}" aria-label="See ${esc(c.name)} bigger">${pic(cardImg(c), c.name).replace(/<\/div>$/, (n > 1 ? `<i class="qty" style="font-style:normal">×${n}</i>` : "") + (fresh ? `<i class="fresh">New</i>` : "") + "</div>")}<b>${esc(c.name)}</b><em>${KIND[k]}</em></button>`;
+async function openPack(b) {
+  if (coins() < PRICE) return toast(`You need ${PRICE} coins. Win a battle to earn ${PRIZE}.`);
+  b.disabled = true;
+  try {
+    const by = await vcBook(), [id, , , raw, more] = pack.set, rows = {};
+    for (const [k, v] of Object.entries(raw)) { rows[k] = v.split(",").map((n) => packId(id, n)).filter((n) => by.has(n)); }
+    const now = Date.now(), cards = dealPack(rows, more?.n).map(([k, n]) => ({ k, c: by.get(n) }));
+    for (const x of cards) { const key = vcKey(x.c.id), had = me.vc[key]?.n || 0; x.fresh = !had; me.vc[key] = { n: had + 1, t: now }; }
+    me.duel.s += PRICE; me.duel.t = now; // paid only once the cards are yours
+    save(); queueSync(); for (const x of cards) new Image().src = safeImg(bigImg(x.c));
+    const calm = matchMedia("(prefers-reduced-motion:reduce)").matches; $(".pack", b).classList.add("torn"); await new Promise((r) => setTimeout(r, calm ? 0 : 650));
+    pack.cards = cards; pack.at = 0; if (tab === "pack") renderPack($("#tab-pack"));
+  } catch { b.disabled = false; toast("Couldn't reach the card list. Check your internet and try again."); }
+}
+function renderPack(el) {
+  const sig = coins() + pack.set[0] + (pack.cards ? pack.at + "/" + pack.cards[0].c.id + me.vc[vcKey(pack.cards[0].c.id)]?.t : "-"); if (pack.shown === sig) return; pack.shown = sig; // syncing mustn't play it again
+  if (!pack.cards) { el.innerHTML = `<div class="stage"><button id="tear" aria-label="Open the pack">${packArt(pack.set, true)}</button>${purse()}${coins() < PRICE ? `<p>You need ${PRICE} coins to open this</p><button class="btn main" id="to-duel">Battle to win ${PRIZE} coins</button>` : `<p>Tap the pack to open it for ${PRICE} coins</p>`}<p class="soft">${pack.set[4]?.n || 10} cards, with the best one last${/^CBB/.test(pack.set[0]) ? ". There are no photos of these cards yet, so they show the Pokémon instead" : ""}</p></div>`; return; }
+  const x = pack.cards[pack.at];
+  if (x) { el.innerHTML = `<div class="stage"><button id="next-card" class="flip kind-${x.k}" aria-label="${esc(x.c.name)}, ${KIND[x.k]}. Next card">${pic(bigImg(x.c), x.c.name)}</button><p role="status">${esc(x.c.name)}${x.fresh ? ` <span class="tag">New</span>` : ""}</p><p class="soft">${KIND[x.k]}, card ${pack.at + 1} of ${pack.cards.length}. Tap for the next one.</p><button class="btn" id="skip-pack">Skip to the end</button></div>`; return; }
+  const fresh = pack.cards.filter((c) => c.fresh).length;
+  el.innerHTML = `<h2 style="margin-top:16px">${fresh ? `${fresh} new for your virtual collection` : "No new ones this time"}</h2>${purse()}${coins() < PRICE ? `<button class="btn main" id="to-duel">Battle to win ${PRIZE} coins</button>` : `<button class="btn main" id="again">Open another for ${PRICE} coins</button>`}<button class="btn" data-vc="1" id="see-vc">See my virtual cards</button><div class="grid">${[...pack.cards].reverse().map((v) => vcSlot(v.c, v.k, 1, v.fresh)).join("")}</div>`;
+}
+
+/* ---------- coin shop ----------
+   Play mats go under your battles and your coin is flipped to see who goes first. [Pokedex number, name, two colours] */
+const FANS = [["133", "Eevee", "#c98b4e", "#f3ddb8"], ["134", "Vaporeon", "#2f7fc4", "#a8e0f5"], ["135", "Jolteon", "#d99a06", "#fff0a0"], ["136", "Flareon", "#d2521e", "#ffd08a"], ["196", "Espeon", "#9a5fb8", "#f3cdf0"], ["197", "Umbreon", "#1d2340", "#d9b03a"], ["470", "Leafeon", "#4d8a43", "#e6efae"], ["471", "Glaceon", "#3f93b5", "#d6f4fb"], ["700", "Sylveon", "#e07fa6", "#c4e6ff"], ["25", "Pikachu", "#e0a800", "#fff3a6"], ["6", "Charizard", "#c2410c", "#ffc46b"], ["94", "Gengar", "#46307c", "#b79be8"], ["151", "Mew", "#d9739c", "#ffdcea"], ["143", "Snorlax", "#1f5b73", "#e9dcc0"], ["448", "Lucario", "#23539b", "#e8d48a"], ["384", "Rayquaza", "#0f7a50", "#f2cf4a"]];
+const COST = { mat: 1000, coin: 500 }, gearName = (k) => { const [kind, n] = k.split("-"); return `${FANS.find((f) => f[0] === n)?.[1]} ${kind === "mat" ? "play mat" : "coin"}`; };
+const fan = (n) => FANS.find((f) => f[0] === String(n));
+const matArt = (n) => { const f = fan(n); return f ? `<span class="matart" style="--a:${f[2]};--b:${f[3]}"><img src="${ART}${f[0]}.png" alt="" loading="lazy" onerror="this.remove()"></span>` : ""; };
+const coinArt = (n, extra = "") => { const f = fan(n); return `<span class="coin ${extra}" style="${f ? `--a:${f[2]};--b:${f[3]}` : ""}">${f ? `<img src="${ART}${f[0]}.png" alt="" onerror="this.remove()">` : ""}</span>`; };
+function renderGear(el) {
+  const shelf = (kind) => `<div class="gear shelf-${kind}">${FANS.map(([n]) => { const k = `${kind}-${n}`, have = me.gear[k], on = me.use[kind] === n; return `<button data-gear="${k}" aria-pressed="${on}">${kind === "mat" ? matArt(n) : coinArt(n)}<b>${fan(n)[1]}</b><span class="soft">${on ? "In use" : have ? "Yours. Tap to use" : num(COST[kind]) + " coins"}</span></button>`; }).join("")}</div>`;
+  el.innerHTML = packSwitch("shop") + `<p class="soft">Win a battle to earn ${PRIZE} coins. Tap the one you're using to take it off.</p><h2 style="margin-top:16px">Play mats</h2><p class="soft">Your mat goes under every battle.</p>${shelf("mat")}<h2 style="margin-top:22px">Coins</h2><p class="soft">Your coin is flipped to see who goes first.</p>${shelf("coin")}`;
+}
+function tapGear(k) {
+  const [kind, n] = k.split("-"), cost = COST[kind];
+  if (!me.gear[k]) {
+    if (coins() < cost) return toast(`You need ${num(cost - coins())} more coins. Win a battle to earn ${PRIZE}.`);
+    if (!confirm(`Buy the ${gearName(k)} for ${num(cost)} coins?`)) return;
+    me.gear[k] = Date.now(); me.duel.s += cost; me.duel.t = Date.now(); me.use = { ...me.use, [kind]: n, t: Date.now() }; toast(`The ${gearName(k)} is yours`);
+  } else me.use = { ...me.use, [kind]: me.use[kind] === n ? "" : n, t: Date.now() };
+  save(); queueSync(); const y = scrollY; renderGear($("#tab-gear")); scrollTo(0, y);
+}
+
+/* ---------- battles ----------
+   The rules are in battle.js. The app plays the other side, so they don't have to be there. Nobody ever loses a card. */
+const duel = { stage: "setup", mode: "vc", foe: "", fight: null, shown: "", cards: [], sel: 0, aim: null, rev: 0, seen: 0 };
+const bestVc = () => { const kinds = vcKinds(); return Object.keys(me.vc).map(vcId).sort((a, b) => RANKS.indexOf(kinds.get(b) || "c") - RANKS.indexOf(kinds.get(a) || "c") || (a < b ? -1 : 1)).slice(0, 40); };
+const deckList = (text) => Object.fromEntries(text.split(" ").map((x) => x.split("*")).map(([id, n]) => [id, Number(n)]));
+const BOT = deckList("sv03.5-066*2 sv03.5-067*2 sv03.5-068*2 sv03.5-106*2 sv03.5-107*2 sv03.5-143*2 sv01-189*2 sv01-185*2 sv01-188*2 sv01-194*1 sv02-172*1"); // the bot's deck, always the same
+// Two of each of these are free for everyone: Professor's Research, Poke Ball, Potion, Switch, Boss's Orders, and some Pokemon that work with any energy
+const FREE = ["sv01-189", "sv01-185", "sv01-188", "sv01-194", "sv02-172", "sv03.5-143", "sv03.5-128", "sv03.5-113", "sv03.5-133", "sv03.5-083"];
+// The four Pitch Black Build & Battle decks, cut down to 20 cards with at most two of each
+const STARTERS = [["Miraidon", "mep-082*1 me05-028*1 me05-002*2 me05-025*2 me05-026*2 me05-023*2 me05-024*2 me05-069*2 sv01-189*2 sv01-185*2 sv01-188*1 sv01-194*1"], ["Slowbro", "mep-083*1 me05-030*1 me05-029*2 me05-069*2 me05-070*2 me05-032*2 me05-033*2 me05-034*2 sv01-189*2 sv01-185*2 sv01-188*1 sv01-194*1"], ["Dhelmise", "mep-084*1 me05-039*1 me05-033*2 me05-034*2 me05-005*2 me05-006*2 me05-069*2 me05-070*2 sv01-189*2 sv01-185*2 sv01-188*1 sv01-194*1"], ["Bastiodon", "mep-085*1 me05-062*1 me05-061*2 me05-060*2 me05-063*2 me05-064*2 me05-069*2 me05-070*2 sv01-189*2 sv01-185*2 sv01-188*1 sv01-194*1"]].map(([name, list]) => ({ name, cards: deckList(list) }));
+const isMon = (name) => dexOf({ kind: "card", name }) > 0;
+function foes() { // everyone in your groups, once each
+  const all = new Map(); for (const g of myGroups()) for (const p of groupPeople(g.id)) if (p.id !== session.uid) { const o = all.get(p.id) || { id: p.id, name: p.name, pic: p.pic, vc: [], real: [] }; if (p.vcb) o.vc = p.vcb.split(","); o.real = groupCards(g.id).filter((i) => i.by === p.id); all.set(p.id, o); }
+  return [...all.values()];
+}
+const playable = (name) => isMon(name) || !!Battle.trainer(name);
+const byKind = (list) => list.filter((i) => i.kind === "card" && (dexOf(i) || Battle.trainer(i.name)));
+function realFighters(list) { // once each, with how many there are
+  const all = new Map(); for (const i of byKind(list)) { const had = all.get(i.ref); if (had) had.n += i.qty; else all.set(i.ref, { id: i.ref, name: i.name, img: i.img, worth: price(i) || 0, n: i.qty }); }
+  return [...all.values()].sort((a, b) => b.worth - a.worth);
+}
+async function vcFighters(ids) { const by = await vcBook(); return ids.map((id) => by.get(id)).filter((c) => c && playable(c.name)).map((c) => ({ id: c.id, name: c.name, img: cardImg(c), n: 1 })); }
+async function myFighters() { // your cards, then the ones that are free for everyone
+  const kinds = vcKinds(), own = duel.mode === "real" ? realFighters(myCards()) : (await vcFighters(Object.keys(me.vc).map(vcId).sort((a, b) => RANKS.indexOf(kinds.get(b) || "c") - RANKS.indexOf(kinds.get(a) || "c")))).map((c) => ({ ...c, n: me.vc[vcKey(c.id)]?.n || 1 })), have = new Set(own.map((c) => c.id));
+  return [...own.map((c) => FREE.includes(c.id) ? { ...c, n: Math.max(2, c.n) } : c), ...(await freeCards()).filter((c) => !have.has(c.id))];
+}
+const freeCards = async () => (await vcFighters(FREE)).map((c) => ({ ...c, n: 2, free: true }));
+async function foeDeck() {
+  if (duel.foe === "bot") return deckCards(BOT, await vcFighters(Object.keys(BOT)));
+  const p = foes().find((x) => x.id === duel.foe), list = !p ? [] : duel.mode === "real" ? realFighters(p.real) : (await vcFighters(p.vc)).map((c) => ({ ...c, n: 2 })); if (!list.length) return [];
+  const free = await freeCards(), known = await allInfo(useful(list)), fill = await allInfo(free); return deckCards(Battle.build(known, fill), [...list, ...free]);
+}
+async function deckCards(deck, list) { const out = []; for (const { c, i } of await allInfo(list.filter((c) => deck[c.id]))) for (let n = 0; n < deck[c.id]; n++) out.push({ id: c.id, name: i.name || c.name, img: c.img, i }); return out; }
+// The best cards, and everything they evolve from or into
+function useful(list) { const top = list.slice(0, 70), fam = new Set(top.map((c) => familyOf(dexOf({ kind: "card", name: c.name }))).filter(Boolean)); return [...top, ...list.slice(70).filter((c) => fam.has(familyOf(dexOf({ kind: "card", name: c.name })))).slice(0, 130)]; }
+const familyOf = (n) => DEX.family[n - 1] || 0;
+const deckOf = () => (me.decks ??= {})[duel.mode] ??= {};
+const sizeOf = (deck) => Object.values(deck).reduce((n, x) => n + x, 0);
+const spare = (c) => Math.min(Battle.SAME, c.n); // how many copies of a card can go in a deck
+// Reads what's printed on a card
+async function cardInfo(c) {
+  let d = null, ref = c.id, lang = langOf(ref), name = "";
+  const same = async () => { const n = plain(c.name.replace(/\s*[(\[].*$/, "")); return (await cardBook()).find((x) => x.image && plain(x.name) === n)?.id; }; // an English card with the same name
+  if (ASIA.includes(lang)) { await bookOf(lang); ref = asiaById.get(ref)?.twin?.id || ""; lang = langOf(ref || "us:"); }
+  if (!ref || lang === "ja" || /^(us|jp):|^hand/.test(ref)) { const en = await same(); if (en) { ref = en; lang = "en"; } else if (/^(us|jp):|^hand/.test(ref || "us:")) ref = ""; }
+  if (ref) try { d = await json(`${lang === "ja" ? API.replace(/en$/, "ja") : API}/cards/${encodeURIComponent(rawId(ref))}`); if (EUROPE.includes(langOf(c.id))) name = d.name; } catch (e) { if (!e.status) throw e; }
+  const i = Battle.info({ name: name || c.name }, d); if (i && lang === "ja") { i.step = 0; i.from = ""; } if (i) i.name = name; return i;
+}
+const infos = new Map(), infoOf = (c) => { if (!infos.has(c.id)) infos.set(c.id, cardInfo(c).catch((e) => { infos.delete(c.id); throw e; })); return infos.get(c.id); };
+async function allInfo(list) { const out = []; for (let k = 0; k < list.length; k += 20) out.push(...(await Promise.all(list.slice(k, k + 20).map(async (c) => ({ c, i: await infoOf(c) })))).filter((x) => x.i)); return out; }
+async function recommend(b) {
+  const mode = duel.mode; if (!duel.cards.length) return; b.disabled = true; b.textContent = "Checking your cards…";
+  try { const own = duel.cards.filter((c) => !c.free), deck = Battle.build(await allInfo(useful(own)), await allInfo(await freeCards())); if (mode === duel.mode && duel.stage === "setup") { me.decks[mode] = deck; save(); markTeam(); toast("Your recommended deck is ready"); } }
+  catch { toast("Couldn't reach the card list. Check your internet and try again."); }
+  b.disabled = false; b.textContent = "Recommend deck";
+}
+function openStarter() { // one per person, and you can't choose which
+  if (me.starter) return; const d = Math.floor(Math.random() * STARTERS.length), now = Date.now(); me.starter = { d, t: now };
+  for (const [id, n] of Object.entries(STARTERS[d].cards)) if (!FREE.includes(id)) me.vc[vcKey(id)] = { n: (me.vc[vcKey(id)]?.n || 0) + n, t: now };
+  useStarter(); queueSync(); toast(`You got the ${STARTERS[d].name} deck!`);
+}
+function useStarter() { duel.mode = "vc"; (me.decks ??= {}).vc = { ...STARTERS[me.starter.d].cards }; save(); duel.shown = ""; renderDuel($("#tab-duel")); }
+async function renderDuel(el) {
+  if (duel.stage === "fight") return renderFight(el);
+  if (duel.shown === "setup") return; duel.shown = "setup";
+  const list = foes(), mine = duel.mode; if (!list.some((p) => p.id === duel.foe)) duel.foe = duel.foe || "bot";
+  if (duel.foe !== "bot" && !list.some((p) => p.id === duel.foe)) duel.foe = "bot";
+  el.innerHTML = `<div class="seg"><button data-deck="vc" aria-pressed="${mine === "vc"}">Virtual collection</button><button data-deck="real" aria-pressed="${mine === "real"}">Real collection</button></div>
+    ${purse()}<p class="soft">Win to earn ${PRIZE} coins. You've won ${me.duel.w} and lost ${me.duel.l}. The app plays the other side, so you can battle any time, and nobody loses their cards.</p>
+    <h2 style="margin-top:16px">Who are you battling?</h2><div class="foes">${[{ id: "bot", name: "Bot" }, ...list].map((p) => `<button data-foe="${esc(p.id)}" aria-pressed="${p.id === duel.foe}">${face(p.name, p.id, p.pic)}<b>${esc(p.name)}</b></button>`).join("")}</div>
+    ${duel.foe === "bot" ? `<p class="soft">The bot always plays the same Machamp deck.</p>` : ""}${list.length ? "" : `<p class="soft">Join a group to battle your friends too.</p>`}
+    <h2 style="margin-top:16px">Your deck</h2><p class="soft" id="team-say"></p>
+    ${me.starter ? `<button class="btn" id="use-starter">Use my ${STARTERS[me.starter.d].name} starter deck</button>` : `<button class="btn main" id="open-starter">Open your free starter deck<span class="small">You get 1 of 4 Pitch Black decks by chance</span></button>`}
+    <button class="btn" id="recommend">Recommend deck</button><button class="btn" id="empty-deck">Empty my deck</button><button class="btn main" id="fight">Start battle</button><p class="soft" style="margin-top:12px">Decks are ${Battle.DECK} cards, with up to ${Battle.SAME} of the same name. Tap a card to add it, again for a second one, and once more to take it out. Cards marked Free are lent to everyone.</p><div class="grid" id="team"><p class="soft">Getting your cards…</p></div>`;
+  try {
+    const cards = await myFighters(); if (duel.shown !== "setup" || mine !== duel.mode || !$("#team")) return;
+    duel.cards = cards; const deck = deckOf();
+    for (const id of Object.keys(deck)) { const c = cards.find((x) => x.id === id); if (!c) delete deck[id]; else deck[id] = Math.min(deck[id], spare(c)); } // cards you no longer have
+    const box = $("#team"); box.innerHTML = cards.length ? "" : `<div class="empty" style="grid-column:1/-1"><h2>No Pokémon to battle with yet</h2><p class="soft" style="margin-top:6px">${mine === "vc" ? "Open a virtual pack or your free starter deck first." : "Add some cards to your collection first."}</p></div>`;
+    if (cards.length) showAll(box, cards, (c) => `<button class="slot" data-fighter="${esc(c.id)}">${pic(c.img, c.name, false, `<i class="qty" style="font-style:normal" hidden></i>${c.free ? `<i class="fresh">Free</i>` : ""}`)}<b>${esc(c.name)}</b></button>`); markTeam();
+  } catch { if ($("#team")) $("#team").innerHTML = `<p class="soft">Couldn't reach the card list. Check your internet and try again.</p>`; }
+}
+function markTeam() {
+  const box = $("#team"); if (!box) return;
+  const deck = deckOf(), size = sizeOf(deck);
+  for (const b of box.querySelectorAll("[data-fighter]")) { const n = deck[b.dataset.fighter] || 0, q = $(".qty", b); b.setAttribute("aria-pressed", n > 0); q.hidden = !n; q.textContent = `${n} in deck`; }
+  $("#team-say").textContent = size === Battle.DECK ? "20 cards. Ready to battle." : size ? `${plural(size, "card")}. ${size < Battle.DECK ? `Add ${Battle.DECK - size} more.` : `Take ${size - Battle.DECK} out.`}` : me.starter ? "Empty. Use your starter deck, tap Recommend deck, or pick your own cards." : "Empty. Open your free starter deck to begin.";
+  $("#fight").disabled = size !== Battle.DECK; $("#recommend").disabled = !duel.cards.length; $("#empty-deck").disabled = !size;
+}
+async function startDuel(b) {
+  b.disabled = true; b.textContent = "Getting the cards ready…";
+  const name = duel.foe === "bot" ? "Bot" : foes().find((p) => p.id === duel.foe)?.name || "Bot";
+  try {
+    const mine = await deckCards(deckOf(), duel.cards), theirs = await foeDeck();
+    if (!mine.some((c) => c.i.kind === "mon" && !c.i.step)) { toast("Your deck needs a Basic Pokémon to start with"); throw 0; }
+    if (!theirs.some((c) => c.i.kind === "mon" && !c.i.step)) { toast(`${name} has no ${duel.mode === "real" ? "real" : "virtual"} Pokémon to battle with yet`); throw 0; }
+    const g = new Battle.Game({ name: "You", deck: mine }, { name, deck: theirs }, Math.random() < 0.5 ? "me" : "foe"); Object.assign(duel, { fight: g, stage: "fight", shown: "", sel: 0, aim: null, flip: true, paid: false });
+    setTimeout(() => { if (duel.fight === g) { duel.flip = false; repaint(); } }, 1900); repaint();
+  } catch (e) { if (e) toast("Couldn't reach the card list. Check your internet and try again."); if ($("#fight")) { $("#fight").disabled = false; $("#fight").textContent = "Start battle"; } }
+}
+const TYPE = { Grass: "#4fa84a", Fire: "#e8552d", Water: "#3a9bdc", Lightning: "#f2c230", Psychic: "#a45cc0", Fighting: "#b5653a", Darkness: "#3b4560", Metal: "#94a1ad", Dragon: "#b59a2e", Fairy: "#e27fb0", Colorless: "#d9dce3" };
+const bigOf = (img) => img.replace("/low.webp", "/high.webp").replace("_200w.jpg", "_in_1000x1000.jpg");
+const dot = (t) => `<i class="dot" style="background:${TYPE[t] || TYPE.Colorless}" title="${esc(t)}"></i>`;
+function repaint() { duel.rev++; if (tab === "duel") renderDuel($("#tab-duel")); }
+let foeTimer = 0;
+function moved() { // after anything happens: show it, pay out if it's over, and let the other side take their turn
+  const g = duel.fight; duel.sel = 0; duel.aim = null; repaint();
+  if (g.phase === "over" && !duel.paid) { duel.paid = true; const won = g.winner === "me", lost = g.winner === "foe"; me.duel = { ...me.duel, w: me.duel.w + won, l: me.duel.l + lost, e: me.duel.e + (won ? PRIZE : 0), t: Date.now() }; save(); queueSync(); repaint(); return; }
+  clearTimeout(foeTimer); if (g.phase === "play" && g.turn === "foe") foeTimer = setTimeout(() => { if (duel.fight === g && g.phase === "play" && g.turn === "foe") { g.step("foe"); moved(); } }, 1250);
+}
+function boardTap(b) { // everything you can tap on the board
+  const g = duel.fight, d = b.dataset, key = Number(d.key), aim = duel.aim; if (!g || duel.flip) return;
+  if (d.do === "leave") return go("packs");
+  if (d.do === "quit") { if (confirm("Give up this battle? It counts as a loss.")) { g.giveUp(); moved(); } return; }
+  if (g.phase === "setup") { if (d.do === "begin") { g.begin(); return moved(); } if (d.hand) { const c = g.me.hand.find((x) => x.key === key); if (!g.place("me", key)) toast(c.i.kind === "mon" && c.i.step ? `${c.name} evolves from another card, so it can't start` : g.basic(c) ? "Your bench is full" : "Start with Basic Pokémon"); } else if (d.mon) g.unplace("me", key); return repaint(); }
+  if (g.phase === "choose") { if (d.mon && g.choose(key)) moved(); return; }
+  if (d.do === "close") { duel.sel = 0; duel.aim = null; return repaint(); }
+  if (g.phase !== "play" || g.turn !== "me") { if (d.hand || d.mon) { duel.sel = duel.sel === key ? 0 : key; repaint(); } return; }
+  if (d.do === "end") { g.pass("me"); return moved(); }
+  if (d.do === "zone") { duel.sel = 0; duel.aim = aim?.why === "energy" || !g.me.zone ? null : { why: "energy" }; return repaint(); }
+  if (d.do === "attack") { if (g.attack("me", Number(d.n))) moved(); return; }
+  if (d.do === "attach") { if (g.attach("me", duel.sel)) moved(); return; }
+  if (d.do === "retreat") { duel.sel = 0; duel.aim = { why: "retreat" }; return repaint(); }
+  if (d.do === "play") { const c = g.me.hand.find((x) => x.key === duel.sel), t = c?.i.trainer?.id; if (!c) return; if (c.i.step && g.targets("me", c).length > 1 || t === "heal" || t === "switch" || t === "gust") { duel.aim = { why: "play", key: c.key }; duel.sel = 0; return repaint(); } if (g.play("me", c.key)) moved(); return; }
+  if (d.mon && aim) { if (!aimable(key)) return toast("Tap one of the glowing cards"); if (aim.why === "energy" ? g.attach("me", key) : aim.why === "retreat" ? g.retreat("me", key) : g.play("me", aim.key, key)) moved(); return; }
+  if (d.hand || d.mon) { duel.aim = null; duel.sel = duel.sel === key ? 0 : key; repaint(); }
+}
+function aimable(key) { // which Pokemon glow
+  const g = duel.fight, a = duel.aim, on = (list) => list.some((m) => m.key === key); if (g.phase === "choose") return on(g.me.bench); if (!a) return false;
+  if (a.why === "energy") return on(g.mons("me")); if (a.why === "retreat") return on(g.me.bench);
+  const c = g.me.hand.find((x) => x.key === a.key), t = c?.i.trainer?.id; return !c ? false : t === "gust" ? on(g.foe.bench) : t === "switch" ? on(g.me.bench) : t === "heal" ? on(g.mons("me").filter((m) => m.hp < m.max)) : on(g.targets("me", c));
+}
+function renderFight(el) {
+  const g = duel.fight, sig = "f" + duel.rev + me.use.mat; if (duel.shown === sig) return; duel.shown = sig;
+  const events = g.events.slice(duel.seen > g.events.length ? 0 : duel.seen); duel.seen = g.events.length; const mine = g.phase === "play" && g.turn === "me" && !duel.flip;
+  const mon = (m, small) => { if (!m) return `<span class="spot${small ? "" : " lead"}"></span>`; const hit = events.filter((e) => e.key === m.key), hurt = hit.filter((e) => e.kind === "hit").reduce((n, e) => n + e.n, 0), heal = hit.filter((e) => e.kind === "heal").reduce((n, e) => n + e.n, 0);
+    return `<button class="mon${small ? "" : " lead"}${aimable(m.key) ? " can" : ""}${duel.sel === m.key ? " sel" : ""}${hurt ? " hurt" : ""}${hit.some((e) => e.kind === "evolve") ? " grew" : ""}" data-mon="1" data-key="${m.key}" aria-label="${esc(m.name)}, ${m.hp} of ${m.max} HP, ${m.energy.length} energy">${pic(small ? m.img : bigOf(m.img), m.name)}<span class="hp${m.hp * 4 <= m.max ? " low" : ""}"><i style="width:${m.hp / m.max * 100}%"></i><em>${m.hp}</em></span><span class="dots">${m.energy.slice(0, 7).map(dot).join("")}</span>${m.status || m.poison || m.burn ? `<span class="ill">${[m.status, m.poison && "poisoned", m.burn && "burned"].filter(Boolean).map((x) => Battle.STATUS[x]).join(", ")}</span>` : ""}${hurt ? `<strong class="hitnum">-${hurt}</strong>` : heal ? `<strong class="hitnum heal">+${heal}</strong>` : ""}</button>`; };
+  const edge = (s) => { const p = g[s]; return `<div class="edge"><b>${esc(p.name)}</b><div class="points" role="img" aria-label="${p.points} of ${Battle.GOAL} points">${[0, 1, 2].map((n) => `<i class="${n < p.points ? "on" : ""}"></i>`).join("")}</div></div>`; };
+  const pile = (s) => { const p = g[s]; return `<div class="pile" role="img" aria-label="${plural(p.deck.length, "card")} left in the deck"><span>${p.deck.length}</span></div>`; };
+  const bench = (s) => `<div class="bench">${[0, 1, 2].map((n) => mon(g[s].bench[n], true)).join("")}</div>`;
+  const coinsUp = events.filter((e) => e.kind === "coin").slice(0, 6);
+  let say = duel.flip ? "Flipping your coin…" : g.phase === "setup" ? `${g.turn === "me" ? "Heads! You go first." : `Tails! ${g.foe.name} goes first.`} ${g.me.active ? "Add more to your bench, or start." : "Tap a Basic Pokémon to be your Active one."}` : g.say;
+  if (g.phase === "choose") say += " Pick your next Active Pokémon."; else if (duel.aim) say = duel.aim.why === "energy" ? "Tap a Pokémon to give it the energy." : duel.aim.why === "retreat" ? "Tap who comes in instead." : "Tap who to use it on.";
+  // what you can do with the card you tapped
+  let sheet = ""; const h = g.me.hand.find((c) => c.key === duel.sel), m = [...g.mons("me"), ...g.mons("foe")].find((x) => x.key === duel.sel), c = h || m;
+  if (c && g.phase === "play") {
+    const own = m && g.mons("me").includes(m), active = m && m === g.me.active, t = c.i.trainer;
+    const row = (a, n) => `<${active ? `button data-do="attack" data-n="${n}" ${g.canAttack("me", a) ? "" : "disabled"}` : "div"} class="atk"><span>${a.cost.map(dot).join("")}</span><b>${esc(a.name)}</b><em>${a.base || ""}${a.sign}</em>${a.text ? `<small>${esc(a.text)}</small>` : ""}</${active ? "button" : "div"}>`;
+    sheet = `<div class="sheet2"><button class="x" data-do="close" aria-label="Close">×</button><button class="peek" data-big="${esc(bigOf(c.img))}" data-small="${esc(c.img)}" aria-label="See ${esc(c.name)} bigger">${pic(c.img, c.name)}</button><div><b>${esc(c.name)}</b>${t ? `<p>${t.id === "heal" && t.amount < 900 ? `Heal ${t.amount} damage from one of your Pokémon.` : esc(t.text)}${t.supporter ? " You can use one Supporter each turn." : ""}</p>` : `<p>${m ? m.hp + " of " : ""}${c.i.hp} HP, ${esc(c.i.type)}${c.i.weak.length ? `, weak to ${esc(c.i.weak.join(", "))}` : ""}${h && c.i.step ? `. Evolves from ${esc(c.i.from.replace(/\b\w/g, (x) => x.toUpperCase()))}` : ""}</p>${c.i.attacks.map(row).join("")}`}
+      ${h ? `<button class="btn main" data-do="play" ${mine && g.canPlay("me", h) ? "" : "disabled"}>${t ? "Use" : c.i.step ? "Evolve" : "Put on bench"}</button>` : ""}${own && mine && g.me.zone ? `<button class="btn" data-do="attach">Attach ${esc(g.me.zone)} energy</button>` : ""}${active && mine ? `<button class="btn" data-do="retreat" ${g.canRetreat("me") ? "" : "disabled"}>Retreat (${g.cost(m)} energy)</button>` : ""}</div></div>`;
+  }
+  const over = g.phase === "over" ? `<div class="sheet2 over"><div><h2>${g.winner === "me" ? "You won!" : g.winner === "draw" ? "It's a draw" : `${esc(g.foe.name)} won this time`}</h2>${g.winner === "me" ? `<p>+${PRIZE} coins</p>` : ""}${purse()}<button class="btn main" id="duel-again">Battle again</button><button class="btn" id="to-packs">Go to packs</button></div></div>` : "";
+  const hand = g.me.hand;
+  el.innerHTML = `<div class="arena">${matArt(me.use.mat)}
+    <div class="abar"><button data-do="leave">Back</button><b>${g.phase === "setup" ? "Get ready" : `Turn ${g.count}`}</b><button data-do="quit" ${g.phase === "over" ? "disabled" : ""}>Give up</button></div>
+    <div class="half foe"><div class="backs" role="img" aria-label="${g.foe.name} has ${plural(g.foe.hand.length, "card")} in hand">${g.foe.hand.slice(0, 8).map(() => "<i></i>").join("")}</div>${bench("foe")}<div class="front">${edge("foe")}${mon(g.foe.active)}<div class="edge right">${pile("foe")}</div></div></div>
+    <div class="mid">${duel.flip ? coinArt(me.use.coin, "flipping") : ""}${coinsUp.length ? `<div class="flips">${coinsUp.map((e) => `<span class="${e.heads ? "h" : ""}">${coinArt(me.use.coin)}<b>${e.heads ? "Heads" : "Tails"}</b></span>`).join("")}</div>` : ""}<p class="duel-say" role="status">${esc(say)}</p></div>
+    <div class="half mine"><div class="front">${edge("me")}${mon(g.me.active)}<div class="edge right">${pile("me")}</div></div>${bench("me")}</div>
+    <div class="tools"><button class="zone${mine && g.me.zone ? " can" : ""}" data-do="zone" ${mine && g.me.zone ? "" : "disabled"} aria-label="${g.me.zone ? `Attach ${esc(g.me.zone)} energy` : "No energy left this turn"}"><i class="dot" style="${g.me.zone ? `background:${TYPE[g.me.zone]}` : "background:none"}"></i><small>${g.phase === "setup" ? "" : `Next ${dot(g.me.next)}`}</small></button>
+      ${g.phase === "setup" ? `<button class="end go" data-do="begin" ${g.me.active && !duel.flip ? "" : "disabled"}>Start</button>` : `<button class="end${mine ? " go" : ""}" data-do="end" ${mine ? "" : "disabled"}>${mine ? "End turn" : g.turn === "foe" ? "Their turn" : "Wait"}</button>`}</div>
+    <div class="hand2" style="--n:${hand.length}">${hand.map((c) => `<button data-hand="1" data-key="${c.key}" class="${(g.phase === "setup" ? g.basic(c) : mine && g.canPlay("me", c)) ? "can" : ""}${duel.sel === c.key || duel.aim?.key === c.key ? " sel" : ""}" aria-label="${esc(c.name)}, in your hand">${pic(c.img, c.name)}</button>`).join("")}</div>${sheet}${over}</div>`;
+}
+
 /* ---------- wishlist ---------- */
 const wishBtn = (i) => owned(i) ? "" : `<button class="btn" id="do-wish">${wished(i) ? "Remove from my wishlist" : "Add to my wishlist"}</button>`;
 function flipWish(i, v) {
@@ -1144,7 +1493,7 @@ function header(title, list, act, tagged) {
   $("#who").textContent = title;
   $("#total").textContent = list ? money(sum(list)) : ""; $("#total").hidden = !list;
   $("#counts").textContent = !list ? "" : `${plural(cardCount(list, "card"), "card")}, ${cardCount(list, "sealed")} sealed, ${species(list)} different Pokémon` + (offline ? " (offline)" : "");
-  $("#back").hidden = tab === "home"; $("#back").textContent = ["groups", "add", "sets", "mine", "shops", "login", "cube"].includes(tab) ? "Menu" : "Back";
+  $("#back").hidden = tab === "home"; $("#back").textContent = ["groups", "add", "sets", "mine", "shops", "login", "cube", "packs"].includes(tab) ? "Menu" : "Back";
   $("#act").hidden = !act; $("#act").textContent = act || "";
 }
 const options = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("");
@@ -1170,7 +1519,7 @@ function render() {
   if (tab === "login") { header("Pokémon cards"); return; }
   if (tab === "home") {
     header("Menu", null, "Settings");
-    el.innerHTML = `<div class="menu"><button id="cards"><span class="fan"><i></i><i></i></span><b>Pokémon cards</b></button><button data-tab="cube"><canvas></canvas><b>Rubik's cube solver</b></button></div>`;
+    el.innerHTML = `<div class="menu"><button id="cards"><span class="fan"><i></i><i></i></span><b>Pokémon cards</b></button><button id="to-packs"><span class="fan packs"><i></i><i></i></span><b>Open virtual packs</b></button><button data-tab="cube"><canvas></canvas><b>Rubik's cube solver</b></button></div>`;
     drawCube($("canvas", el), 3, DEMO); return;
   }
   if (tab === "cube") { header("Rubik's cube solver"); renderCubeMenu(el); return; }
@@ -1189,6 +1538,10 @@ function render() {
         ${me.profile?.pic ? `<button class="btn" id="no-photo">Remove picture</button>` : ""}<p class="soft" style="margin-top:8px">People in your groups can see it.</p>
         ${pushButton()}<button class="btn" id="logout">Log out</button><button class="btn bad" id="kill">Delete my account</button></div>` : "");
   }
+  if (tab === "packs") { header("Virtual packs"); renderPacks(el); return; }
+  if (tab === "gear") { header("Coin shop"); renderGear(el); return; }
+  if (tab === "duel") { header("Battle"); renderDuel(el); return; }
+  if (tab === "pack") { header(pack.set[1]); renderPack(el); return; }
   if (tab === "sets") { header("Look at sets"); renderSets(el); return; }
   if (tab === "set") { header(sets.open.name); renderSet(el); return; }
   if (tab === "shops") { header("Shops near you"); renderShops(el); return; }
@@ -1504,6 +1857,7 @@ document.addEventListener("click", (e) => {
   else if (d.card) openCard(d.card);
   else if (d.sealed) openSealed(d.sealed);
   else if (d.big) showBig(b);
+  else if (b.id === "big-close") $("#card-big").close();
   else if ("close" in d) dlg.close();
   else if (d.kick) {
     const gid = openGroup, p = groupPeople(gid).find((x) => x.id === d.kick);
@@ -1511,6 +1865,26 @@ document.addEventListener("click", (e) => {
       await db("groups/" + gid, "PATCH", { [`removed/${p.id}`]: true, [`cards/${p.id}`]: null, [`members/${p.id}`]: null, stamp: Date.now() }); await sync();
     });
   }
+  else if (b.id === "to-packs") go(session.uid ? "packs" : "login");
+  else if (b.dataset.vc !== undefined) { packs.mine = b.dataset.vc === "1"; $("#tab-packs").innerHTML = ""; if (tab === "packs") render(); else go("packs"); }
+  else if (b.dataset.pack) { pack.set = window.PACKS.sets.find((s) => s[0] === b.dataset.pack); pack.cards = null; pack.shown = ""; go("pack"); }
+  else if (b.id === "to-gear") go("gear");
+  else if (b.dataset.gear) tapGear(b.dataset.gear);
+  else if (b.id === "to-duel") { if (duel.stage !== "fight" || duel.fight?.phase === "over") duel.stage = "setup"; duel.shown = ""; go("duel"); }
+  else if (b.dataset.deck) { duel.mode = b.dataset.deck; duel.shown = ""; renderDuel($("#tab-duel")); }
+  else if (b.dataset.foe) { duel.foe = b.dataset.foe; duel.shown = ""; renderDuel($("#tab-duel")); }
+  else if (b.dataset.fighter) { const id = b.dataset.fighter, deck = deckOf(), n = deck[id] || 0; if (n >= spare(duel.cards.find((c) => c.id === id))) delete deck[id]; else if (sizeOf(deck) >= Battle.DECK) return toast(`Your deck is full. Take one out first`); else { const c = duel.cards.find((x) => x.id === id), same = duel.cards.reduce((t, x) => t + (plain(x.name) === plain(c.name) ? deck[x.id] || 0 : 0), 0); if (same >= Battle.SAME) return toast(`You can only have ${Battle.SAME} cards called ${c.name}`); deck[id] = n + 1; } save(); markTeam(); }
+  else if (b.id === "open-starter") openStarter();
+  else if (b.id === "use-starter") { useStarter(); toast(`Your ${STARTERS[me.starter.d].name} deck is ready`); }
+  else if (b.id === "empty-deck") { me.decks[duel.mode] = {}; save(); markTeam(); }
+  else if (b.id === "fight") startDuel(b);
+  else if (b.id === "recommend") recommend(b);
+  else if (b.dataset.do || b.dataset.hand || b.dataset.mon) boardTap(b);
+  else if (b.id === "duel-again") { duel.stage = "setup"; duel.shown = ""; renderDuel($("#tab-duel")); }
+  else if (b.id === "tear") openPack(b);
+  else if (b.id === "next-card") { pack.at++; renderPack($("#tab-pack")); }
+  else if (b.id === "skip-pack") { pack.at = pack.cards.length; renderPack($("#tab-pack")); }
+  else if (b.id === "again") { pack.cards = null; renderPack($("#tab-pack")); scrollTo(0, 0); }
   else if (b.dataset.set) { sets.open = sets.list.find((s) => s.key === b.dataset.set); foundCards.clear(); for (const c of sets.open.cards) foundCards.set(c.id, c); sets.shown = ""; go("set"); }
   else if (b.id === "sets-again") fillSets();
   else if (b.dataset.wishing !== undefined) { wishing = b.dataset.wishing === "1"; prizes = b.dataset.wishing === "2"; render(); if (prizes) loadLangs().then(() => { render(); award(); }, () => {}); }
@@ -1518,7 +1892,7 @@ document.addEventListener("click", (e) => {
   else if (b.id === "end-group") { const gid = openGroup; if (confirm(`Delete ${groupName(gid)} for everyone? This can't be undone. Everyone keeps their own cards.`)) busy(b, () => endGroup(gid)); }
   else if (b.dataset.who) { whose = b.dataset.who; go("person", openGroup); }
   else if (b.id === "back" && tab === "person") go("group", openGroup, true);
-  else if (b.id === "back") go({ set: "sets", group: "groups", invites: "groups", me: meFrom, paint: "cube", frames: "paint" }[tab] || "home");
+  else if (b.id === "back") go({ pack: "packs", duel: "packs", gear: "home", set: "sets", group: "groups", invites: "groups", me: meFrom, paint: "cube", frames: "paint" }[tab] || "home");
   else if (b.id === "cards") go(!session.uid ? "login" : ONLINE ? "groups" : "mine");
   else if (d.cube) { cube.n = Number(d.cube); cube.side = 2; go("paint"); }
   else if (d.side) { cube.side = Number(d.side); render(); }

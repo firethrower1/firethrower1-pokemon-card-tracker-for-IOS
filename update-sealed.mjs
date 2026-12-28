@@ -252,7 +252,7 @@ try {
   for (const name of new Set(Object.values(RARE_NAMES).flat())) for (const c of await dexList("en", `cards?rarity=eq:${encodeURIComponent(name)}`)) dexRarity.set(c.id, name);
   const alt = (c) => /alternate/i.test(c.shop?.name || ""), full = (c) => /full art/i.test(c.shop?.name || "");
   const IS = Object.fromEntries(Object.entries(RARE_NAMES).map(([k, names]) => [k, (c) => names.includes(c.rarity)]));
-  Object.assign(IS, { IN: (c) => c.inside, ALTV: (c) => c.k === "x" && alt(c), FA: (c) => c.k === "x" && !alt(c), ALTVMAX: (c) => c.k === "g" && alt(c), G: (c) => c.k === "g", FULL: (c) => c.k === "x" && full(c), GX: (c) => c.k === "x", BREAK: (c) => /\bBREAK\b/.test(c.name), STAR: (c) => /\bstar\b|★/i.test(c.shop?.name || "") && "xgr".includes(c.k), SHINING: (c) => /^Shining /.test(c.name) || c.k === "g", TOP: (c) => c.k === "d", H: (c) => c.k === "h", X: (c) => c.k === "x", S: (c) => c.k === "s", D: (c) => c.k === "d", PIKA: (c) => c.name === "Pikachu" && c.k === "c" });
+  Object.assign(IS, { IN: (c) => c.inside, ALTV: (c) => c.k === "x" && alt(c), FA: (c) => c.k === "x" && !alt(c), ALTVMAX: (c) => c.k === "g" && alt(c), G: (c) => c.k === "g", FULL: (c) => c.k === "x" && full(c), GX: (c) => c.k === "x", BREAK: (c) => /\bBREAK\b/.test(c.name), STAR: (c) => /\bstar\b|★/i.test(c.shop?.name || "") && "xgr".includes(c.k), SHINING: (c) => /^Shining /.test(c.name) || c.k === "g", TOP: (c) => c.k === "d", H: (c) => c.k === "h", X: (c) => c.k === "x", S: (c) => c.k === "s", D: (c) => c.k === "d", PIKA: (c) => c.name === "Pikachu" && c.k === "h" });
   // a is the last card in the pack (a Rare if nothing better), b is the shiny extra one before it (a normal card if nothing better)
   const sv = (dr, ur, ir, sir, hr, ace) => ({ a: { DR: dr, UR: ur }, b: { ...(ace && { ACE: ace }), IR: ir, SIR: sir, HR: hr } });
   const ss = (v, vm, fa, altv, gold, altvmax, more) => ({ a: { V: v, VM: vm, ...(altv && { ALTV: altv }), FA: fa, ...(altvmax && { ALTVMAX: altvmax }), G: gold, H: 6.2 }, b: more || {} });
@@ -286,10 +286,11 @@ try {
     return fits.sort((a, b) => /1st edition/i.test(b[1]) - /1st edition/i.test(a[1]) || a[1].length - b[1].length || b[0] - a[0])[0]?.[0];
   }
   // A pack is [id, name, logo, { kind: "card numbers" }, { n: cards in a pack, img: { card: picture number }, pack: picture number of the sealed pack, o: the odds }]
-  // The odds are lists of [percent of packs, "a kind" or "card,card,…"] for the last card (a) and the one before it (b), and e is a card every pack has.. "=" in front of a card means it's a whole card id.
+  // The odds are lists of [percent of packs, "a kind" or "card,card,…"] for the last card (a) and the one before it (b), and e is a card every pack has, always last with the best one just before it. "=" in front of a card means it's a whole card id.
   const add = (id, name, logo, cards, size) => {
     const shop = shopOf(id), all = cards.map(([k, c, pic]) => { const inside = c[0] === "=" && !/^(us|CBB)/.test(id), full = c[0] === "=" ? c.slice(1) : `${id}-${c}`, u = inside ? null : shop?.get(plainNum(c)); // older sets call their holos and ex cards just "Rare"
       if (u && k === "r" && /^(ex|ecard|neo|gym|base|lc|sm|xy|bw|g1|dv|dp|pl|hgss)/.test(id)) k = u.rarity === "Holo Rare" ? "h" : /Ultra Rare|Rare Ace/.test(u.rarity) ? "x" : u.rarity === "Secret Rare" ? "g" : k;
+      if (id === "30th" && !inside && k === "x" && nameOf.get(full) === "Pikachu") k = "h"; // the 30 Pikachu, one in every pack
       return { k, c, pic, inside, shop: u, name: nameOf.get(full) || "", rarity: inside ? "" : dexRarity.get(full) }; });
     cards = all.map((x) => [x.k, x.c, x.pic]);
     const plan = ODDS[id] || ERA.find(([re]) => re.test(id))[1], left = new Set(all), o = {};
@@ -298,7 +299,7 @@ try {
       const some = (k, test = () => true) => all.filter((x) => x.k === k && test(x)).map((x) => x.c).join(",");
       o.god = GODS[id]({ i: some("i"), s: some("s"), mega: some("x", IS.MAR) });
     }
-    if (plan.e) { const p = pool(plan.e); if (p && p.split(",").length > 9) o.e = p; }
+    if (plan.e) { const list = [...left].filter(IS[plan.e]); if (list.length > 9) { o.e = list.map((x) => x.c).join(","); for (const x of list) left.delete(x); } else console.log("No guaranteed card found for " + name); }
     for (const slot of ["b", "a"]) o[slot] = Object.entries(plan[slot] || {}).map(([test, n]) => [Number((100 / n).toFixed(4)), pool(test)]).filter((x) => x[1]);
     if (!ODDS[id] || /^(sm|cel)/.test(id)) o.est = 1; // an estimate, not a count
     const rows = {}, img = {}; for (const [k, c, pic] of cards) { (rows[k] ||= []).push(c); if (pic) img[c] = pic; }

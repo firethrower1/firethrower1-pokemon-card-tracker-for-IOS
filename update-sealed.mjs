@@ -245,6 +245,39 @@ try {
   // Packs with fewer than ten cards, and small sets that were hidden inside a bigger set's packs
   const SMALL = { "sm3.5": 10, "sm7.5": 10, cel25: 4, "30th": 5, det1: 4, dv1: 5, ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ["pop" + i, 2])), ...Object.fromEntries(NAMES.filter((x) => /^20\d\d/.test(x[0])).map((x) => [x[0], 4])) };
   const INSIDE = { sm115: "sma", "swsh4.5": "swsh4.5sv", cel25: "cel25cc", swsh9: "swsh9tg", swsh10: "swsh10tg", swsh11: "swsh11tg", swsh12: "swsh12tg", "swsh12.5": "swsh12.5gg", "30th": "30th-c", ex10: "exu" };
+  // ---- how often each kind of card turns up ----
+  // Nobody publishes the real odds. The Sword & Shield, Scarlet & Violet and Mega Evolution ones were measured by people who opened thousands of packs
+  // (mostly TCGplayer's counts), and are "1 in this many packs". Older sets are estimates from what a box of 36 usually had in it.
+  const dexRarity = new Map(), RARE_NAMES = { DR: ["Double rare"], ACE: ["ACE SPEC Rare"], UR: ["Ultra Rare", "Full Art Trainer"], IR: ["Illustration rare"], SIR: ["Special illustration rare"], HR: ["Hyper rare", "Mega Hyper Rare", "Black White Rare"], SHINY: ["Shiny rare", "Shiny rare V", "Shiny rare VMAX"], SUR: ["Shiny Ultra Rare"], V: ["Holo Rare V"], VM: ["Holo Rare VMAX", "Holo Rare VSTAR"], RAD: ["Radiant Rare"], AMA: ["Amazing Rare"], FUT: ["Futuristic Rare"], RGB: ["RGB Rare"], MAR: ["Mega Attack Rare"] };
+  for (const name of new Set(Object.values(RARE_NAMES).flat())) for (const c of await dexList("en", `cards?rarity=eq:${encodeURIComponent(name)}`)) dexRarity.set(c.id, name);
+  const alt = (c) => /alternate/i.test(c.shop?.name || ""), full = (c) => /full art/i.test(c.shop?.name || "");
+  const IS = Object.fromEntries(Object.entries(RARE_NAMES).map(([k, names]) => [k, (c) => names.includes(c.rarity)]));
+  Object.assign(IS, { IN: (c) => c.inside, ALTV: (c) => c.k === "x" && alt(c), FA: (c) => c.k === "x" && !alt(c), ALTVMAX: (c) => c.k === "g" && alt(c), G: (c) => c.k === "g", FULL: (c) => c.k === "x" && full(c), GX: (c) => c.k === "x", BREAK: (c) => /\bBREAK\b/.test(c.name), STAR: (c) => /\bstar\b|★/i.test(c.shop?.name || "") && "xgr".includes(c.k), SHINING: (c) => /^Shining /.test(c.name) || c.k === "g", TOP: (c) => c.k === "d", H: (c) => c.k === "h", X: (c) => c.k === "x", S: (c) => c.k === "s", D: (c) => c.k === "d", PIKA: (c) => c.name === "Pikachu" && c.k === "c" });
+  // a is the last card in the pack (a Rare if nothing better), b is the shiny extra one before it (a normal card if nothing better)
+  const sv = (dr, ur, ir, sir, hr, ace) => ({ a: { DR: dr, UR: ur }, b: { ...(ace && { ACE: ace }), IR: ir, SIR: sir, HR: hr } });
+  const ss = (v, vm, fa, altv, gold, altvmax, more) => ({ a: { V: v, VM: vm, ...(altv && { ALTV: altv }), FA: fa, ...(altvmax && { ALTVMAX: altvmax }), G: gold, H: 6.2 }, b: more || {} });
+  const each = (...n) => 1 / n.reduce((t, x) => t + 1 / x, 0); // "1 in" for several things together
+  const ODDS = {
+    me06: sv(5, 13, 9, 83, 717), me05: sv(5, 12, 9, 80, 1081), me04: sv(5, 12, 9, 83, 956), me03: sv(5, 12, 9, 81, 1786), me02: sv(5, 12, 9, 80, 1260), me01: sv(5, 12, 9, 101, 1260), "me02.5": { a: { DR: 5, UR: 21, MAR: 30 }, b: { IR: 9, SIR: 70, HR: 540 } },
+    "30th": { a: { DR: 4.76, SIR: 20.5, FUT: 120, RGB: 4063 }, b: { IR: 5.07, IN: 9.85 }, e: "PIKA" },
+    "sv10.5b": sv(5, 17, 6, 80, 500), "sv10.5w": sv(5, 17, 6, 80, 500), sv10: sv(5, 15, 12, 94, 149), sv09: sv(5, 15, 12, 86, 137), "sv08.5": { a: { DR: 5.6, UR: 13 }, b: { ACE: 21, SIR: 45, HR: 180 } }, sv08: sv(6, 15, 13, 87, 188, 20), sv07: sv(6, 15, 13, 90, 137, 20), "sv06.5": sv(6, 14, 12, 67, 144, 17), sv06: sv(6, 15, 13, 86, 146, 20), sv05: sv(6, 15, 13, 86, 139, 20),
+    "sv04.5": { a: { DR: 6, UR: 15 }, b: { SHINY: 4, SUR: 12, IR: 14, SIR: 58, HR: 62 } }, sv04: sv(6, 15, 13, 47, 82), "sv03.5": sv(8, 16, 12, 32, 51), sv03: sv(7, 15, 13, 32, 52), sv02: sv(7, 15, 13, 32, 57), sv01: sv(7, 15, 13, 32, 54),
+    "swsh12.5": { a: { V: 8, VM: 19, FA: 48, G: 105, H: 5 }, b: { IN: 2.86, RAD: 22 } }, swsh12: ss(9, 27, each(48, 99), 167, each(79, 106), 0, { IN: 8.3, RAD: 22 }), swsh11: ss(9, 23, each(51, 70), 200, each(78, 132), 0, { IN: 8.1, RAD: 20 }), "swsh10.5": { a: { V: 6, VM: 53, FA: each(21, 333), ALTV: 1000, G: each(38, 63) }, b: { RAD: 17 } }, swsh10: ss(8, 29, each(47, 93), 135, each(78, 132), 0, { IN: 8, RAD: 21 }), swsh9: ss(9, 25, each(48, 54), 150, each(51, 92), 0, { IN: 5.5 }),
+    swsh8: ss(9, 30, each(58, 64), 180, each(127, 120), 332), swsh7: ss(9, 18, 36, 91, each(118, 109), 332), swsh6: ss(9, 24, each(56, 78), 128, each(96, 108), 611), swsh5: ss(8, 23, each(55, 72), 159, each(91, 106), 697), "swsh4.5": { a: { V: 9, VM: 19, FA: each(181, 39), G: 91, H: 6.2 }, b: { IN: 4, AMA: 19 } }, swsh4: ss(8, 22, each(36, 82), 0, each(71, 97), 0, { AMA: 18 }), swsh1: ss(7, 43, each(35, 103), 0, each(103, 103), 0),
+    cel25: { a: { D: 2.3, X: 20, G: 100 }, b: { IN: 2.6 } }, sm115: { a: { FULL: 40, GX: 7, G: 91, H: 5 }, b: { IN: 3.4 } },
+  };
+  // The only English sets where people have found god packs (nearly every card is a hit) and demigod packs (three or four are). The cards in them are what
+  // people really pulled, but nobody has measured how often they turn up, so 1 in 1,000 or so is a guess from what collectors report.
+  const GODS = {
+    "sv03.5": () => [[1000, [0, "166,167,198|168,169,199|170,171,200"]]], "sv08.5": ({ s }) => [[2000, [9, "144,146,149,150,153,155,156,161,167"], [1, "074"]], [1000, [3, s]]],
+    "sv10.5b": ({ i, s }) => [[1000, [9, i], [1, s]]], "sv10.5w": ({ i, s }) => [[1000, [9, i], [1, s]]], "me02.5": ({ s, mega }) => [[1500, [7, s], [3, mega]], [1000, [2, s], [2, mega]]],
+  };
+  // For any other set, by the time it came out
+  const ERA = [[/^me/, sv(5, 12, 9, 80, 1000)], [/^sv/, sv(6, 15, 13, 86, 140)], [/^swsh/, ss(8, 25, each(45, 85), 0, each(85, 105), 0)], [/^(sm|det)/, { a: { FULL: 23.7, GX: 9, G: 44, H: 6.4 }, b: {} }], [/^(xy|g1|dc)/, { a: { FULL: 36, GX: 10, G: 80, H: 5 }, b: { BREAK: 12 } }], [/^(bw|dv)/, { a: { FULL: 60, GX: 18, G: 72, H: 4 }, b: {} }], [/^(hgss|col)/, { a: { TOP: 7, G: 72, H: 4 }, b: {} }], [/^(dp|pl)\d/, { a: { TOP: 14, G: 72, H: 3.6 }, b: {} }], [/^ex\d/, { a: { STAR: 72, X: 12, G: 72, H: 4 }, b: {} }], [/^(ecard|neo)/, { a: { SHINING: 72, H: 3 }, b: {} }], [/^CBB/, { a: { S: 15, D: 4 }, b: {} }], [/./, { a: { X: 30, D: 6, H: 3 }, b: {} }]];
+  const nameOf = new Map([...inSet.values()].flat().map((c) => [c.id, c.name]));
+  // Which list on the price site is the same set, so its names ("Full Art", "Alternate Art") and rarities can be used
+  const shopSets = new Map(), byShop = new Map(); for (const c of usCards) (byShop.get(c.g.groupId) || byShop.set(c.g.groupId, new Map()).get(c.g.groupId)).set(plainNum(c.num.split("/")[0]), c);
+  function shopOf(set) { if (!shopSets.has(set)) { let most = 0, best = null; const cards = inSet.get(set) || []; for (const [, m] of byShop) { const hits = cards.filter((c) => { const u = m.get(plainNum(local(c.id))); return u && tidy(u.name).startsWith(tidy(c.name).slice(0, 5)); }).length; const fit = hits - m.size / 1000; if (hits > cards.length * 0.6 && fit > most) { most = fit; best = m; } } shopSets.set(set, best); } return shopSets.get(set); }
   const packs = [], tidy = (t) => t.toLowerCase().normalize("NFD").replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
   const photos = items.filter((i) => /\bpack\b/i.test(i[1]) && !/case|blister|bundle \[|sleeved|set of|box|display|art bundle|fun pack|poster|sampling|preview|mini tin|special promo|\d+ mini packs/i.test(i[1]));
   function photoOf(id, name) { // the shop photo of the sealed pack
@@ -252,10 +285,24 @@ try {
     const fits = photos.filter(([, p]) => { const t = tidy(p); return year ? /McDonald/.test(p) && p.includes(year === "2021" ? "25th" : year) : /^usprize/.test(id) ? /Prize Pack Series/.test(p) : t.startsWith(base + "boosterpack") || t.startsWith("xy" + base + "boosterpack") || t.startsWith(base + "minibooster") || t === base + "pack"; });
     return fits.sort((a, b) => /1st edition/i.test(b[1]) - /1st edition/i.test(a[1]) || a[1].length - b[1].length || b[0] - a[0])[0]?.[0];
   }
-  // A pack is [id, name, logo, { kind: "card numbers" }, { n: cards in a pack, img: { card: picture number }, pack: picture number of the sealed pack }]. "=" in front of a card means it's a whole card id.
+  // A pack is [id, name, logo, { kind: "card numbers" }, { n: cards in a pack, img: { card: picture number }, pack: picture number of the sealed pack, o: the odds }]
+  // The odds are lists of [percent of packs, "a kind" or "card,card,…"] for the last card (a) and the one before it (b), and e is a card every pack has.. "=" in front of a card means it's a whole card id.
   const add = (id, name, logo, cards, size) => {
+    const shop = shopOf(id), all = cards.map(([k, c, pic]) => { const inside = c[0] === "=" && !/^(us|CBB)/.test(id), full = c[0] === "=" ? c.slice(1) : `${id}-${c}`, u = inside ? null : shop?.get(plainNum(c)); // older sets call their holos and ex cards just "Rare"
+      if (u && k === "r" && /^(ex|ecard|neo|gym|base|lc|sm|xy|bw|g1|dv|dp|pl|hgss)/.test(id)) k = u.rarity === "Holo Rare" ? "h" : /Ultra Rare|Rare Ace/.test(u.rarity) ? "x" : u.rarity === "Secret Rare" ? "g" : k;
+      return { k, c, pic, inside, shop: u, name: nameOf.get(full) || "", rarity: inside ? "" : dexRarity.get(full) }; });
+    cards = all.map((x) => [x.k, x.c, x.pic]);
+    const plan = ODDS[id] || ERA.find(([re]) => re.test(id))[1], left = new Set(all), o = {};
+    const pool = (test) => { const list = [...left].filter(IS[test]); for (const x of list) left.delete(x); if (!list.length) return null; const k = list[0].k, whole = list.every((x) => x.k === k) && all.filter((x) => x.k === k).length === list.length; return whole ? k : list.map((x) => x.c).join(","); };
+    if (GODS[id]) { // [1 in this many packs, [how many, "cards"]…]. A choice of whole groups is split up with |
+      const some = (k, test = () => true) => all.filter((x) => x.k === k && test(x)).map((x) => x.c).join(",");
+      o.god = GODS[id]({ i: some("i"), s: some("s"), mega: some("x", IS.MAR) });
+    }
+    if (plan.e) { const p = pool(plan.e); if (p && p.split(",").length > 9) o.e = p; }
+    for (const slot of ["b", "a"]) o[slot] = Object.entries(plan[slot] || {}).map(([test, n]) => [Number((100 / n).toFixed(4)), pool(test)]).filter((x) => x[1]);
+    if (!ODDS[id] || /^(sm|cel)/.test(id)) o.est = 1; // an estimate, not a count
     const rows = {}, img = {}; for (const [k, c, pic] of cards) { (rows[k] ||= []).push(c); if (pic) img[c] = pic; }
-    packs.push([id, name, logo || "", Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.join(",")])), { ...(size !== 10 && { n: size }), ...(Object.keys(img).length && { img }), ...(photoOf(id, name) && { pack: photoOf(id, name) }) }]);
+    packs.push([id, name, logo || "", Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.join(",")])), { o, ...(size !== 10 && { n: size }), ...(Object.keys(img).length && { img }), ...(photoOf(id, name) && { pack: photoOf(id, name) }) }]);
   };
   for (const s of (await dexList("en", "sets")).reverse()) { // newest first, and only sets that really came in packs
     const r = bySet.get(s.id), full = r && n(r, "c") >= 12 && n(r, "u") >= 8 && n(r, "r") + n(r, "h") + n(r, "d") >= 6; if (!full && !SMALL[s.id]) continue;

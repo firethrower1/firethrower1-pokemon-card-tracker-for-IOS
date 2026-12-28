@@ -118,6 +118,8 @@ label>select,label>input{margin-top:4px;font-weight:400}
 .matart{position:relative;display:block;width:100%;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 50%,var(--b) 0 34%,transparent 34.5%),repeating-radial-gradient(circle at 50% 50%,rgb(255 255 255/.16) 0 2px,transparent 2px 22px),linear-gradient(150deg,var(--a),color-mix(in srgb,var(--a) 65%,#000))}.matart img{position:absolute;inset:6% 0;width:100%;height:88%;object-fit:contain}
 .coin{position:relative;display:grid;place-items:center;width:84px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 28%,var(--b,#fff2b0),var(--a,#d9a21b) 80%);box-shadow:inset 0 0 0 5px #f4c430,inset 0 0 0 7px #a56d06,0 3px 8px rgb(0 0 0/.3)}.coin img{width:66%;height:66%;object-fit:contain}
 .coin.flipping{position:absolute;left:calc(50% - 48px);top:calc(50% - 48px);width:96px;margin:0;z-index:2;animation:coinflip 1.6s cubic-bezier(.3,.1,.4,1) both}@keyframes coinflip{0%{transform:translateY(0) rotateX(0)}45%{transform:translateY(-70px) rotateX(1000deg) scale(1.25)}100%{transform:translateY(0) rotateX(1800deg)}}@media (prefers-reduced-motion:reduce){.coin.flipping{animation:none}}
+.daily{margin:12px 0;padding:14px 16px;border-radius:16px;background:var(--sheet)}.daily p{margin:0}.daily b,.daily span{display:block}.daily .btn{margin-top:10px}
+.godly{margin-top:16px;padding:14px;border-radius:16px;text-align:center;font-size:26px;color:#17203a;background:linear-gradient(100deg,#ffd76a,#ffb3d9,#c7b3ff,#a4e6ff,#ffe9a0);animation:pop .6s ease-out}.godly small{display:block;font-size:17px}@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}}
 .purse{display:flex;align-items:center;justify-content:center;gap:7px;margin:12px 0 6px}.purse i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b0,#f4c430 45%,#c98a0c);box-shadow:inset 0 0 0 2px #b97b08}
 .foes{display:flex;gap:10px;overflow-x:auto;padding:10px 0}.foes button{flex:none;width:96px;padding:10px 6px;border-radius:16px;background:var(--sheet);display:grid;justify-items:center;gap:6px;border:3px solid transparent}.foes b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .foes [aria-pressed=true]{border-color:var(--blue)}#team [aria-pressed=true] .pic{box-shadow:0 0 0 4px var(--blue)}
@@ -343,7 +345,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const local = read("dex-local", { rates: { EUR: 1.19, USD: 1.28 }, ratesAt: 0, prices: {} });
 let session = ONLINE ? read("dex-session", {}) : { uid: "solo", name: "You" };
 let me, chats;
-function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); me.wish ??= {}; me.got ??= {}; me.vc ??= {}; me.duel ??= { w: 0, l: 0, t: 0 }; me.duel.e ??= 0; me.duel.s ??= 0; me.gear ??= {}; me.use ??= { t: 0 }; chats = read("dex-chats-" + session.uid, {}); }
+function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); me.wish ??= {}; me.got ??= {}; me.vc ??= {}; me.duel ??= { w: 0, l: 0, t: 0 }; me.duel.e ??= 0; me.duel.s ??= 0; me.gear ??= {}; me.use ??= { t: 0 }; me.daily ??= { d: 0, n: 0 }; chats = read("dex-chats-" + session.uid, {}); }
 loadUser(); if (ONLINE && session.uid) navigator.storage?.persist?.().catch(() => {});
 function save() {
   if (!session.uid) return;
@@ -468,7 +470,8 @@ async function signIn(action, name, password) {
   if (action === "signUp") await db(`users/${r.localId}/name`, "PUT", name);
   else name = (await db(`users/${r.localId}/name`)) || name;
   session = { uid: r.localId, name, refresh: r.refreshToken };
-  loadUser(); save(); navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear your login
+  loadUser(); if (action === "signUp") me.duel.e += WELCOME; // new players start with 5,000 coins. It used to be 1,000, and START has to stay at that for them
+  save(); navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear your login
 }
 async function getToken() {
   if (Date.now() < tokenEnds) return token;
@@ -503,6 +506,7 @@ function mergeMine(remote) {
   for (const [id, at] of Object.entries(remote?.got || {})) if (!(me.got[id] <= at)) me.got[id] = at;
   for (const [id, v] of Object.entries(remote?.vc || {})) if (!(me.vc[id]?.t >= v.t)) me.vc[id] = v;
   if (remote?.duel) for (const k of ["w", "l", "e", "s", "t"]) me.duel[k] = Math.max(me.duel[k] || 0, remote.duel[k] || 0); // these only ever go up, so two devices can't undo each other
+  if (remote?.daily?.d > me.daily.d) me.daily = remote.daily;
   Object.assign(me.gear, remote?.gear); if (remote?.use?.t > me.use.t) me.use = remote.use;
   if (remote?.starter && (!me.starter || remote.starter.t < me.starter.t)) me.starter = remote.starter; // the first one you opened counts
   tidyWish();
@@ -529,6 +533,7 @@ function sync() {
       for (const [id, v] of Object.entries(me.vc)) if (!(remote.vc?.[id]?.t >= v.t)) patch["vc/" + id] = v;
       if (["w", "l", "e", "s"].some((k) => me.duel[k] > (remote.duel?.[k] || 0))) patch.duel = me.duel;
       for (const k of Object.keys(me.gear)) if (!remote.gear?.[k]) patch["gear/" + k] = me.gear[k];
+      if (me.daily.d > (remote.daily?.d || 0)) patch.daily = me.daily;
       if (me.use.t > (remote.use?.t || 0)) patch.use = me.use;
       if (me.starter && me.starter.t !== remote.starter?.t) patch.starter = me.starter;
       if (me.profile && me.profile.updated > (remote.profile?.updated || 0)) patch.profile = me.profile;
@@ -1149,30 +1154,65 @@ async function snap() {
    Just for fun, and free. These cards are kept apart from your real ones, so they never count towards your collection or its price. */
 const packs = { mine: false, text: "", sort: "new" }, pack = { set: null, cards: null, at: 0, shown: "" };
 // Coins: you start with some, winning battles earns more, and packs cost some. e is everything earned and s everything spent.
-const START = 1000, PRICE = 250, PRIZE = 500, coins = () => Math.max(0, START + me.duel.e - me.duel.s), num = (n) => n.toLocaleString("en-GB");
+const START = 1000, WELCOME = 4000, PRICE = 250, PRIZE = 500, GODLY = 10000, coins = () => Math.max(0, START + me.duel.e - me.duel.s), num = (n) => n.toLocaleString("en-GB");
 const purse = () => `<p class="purse"><i></i><b>${num(coins())}</b> coins</p>`;
 const KIND = { c: "Common", u: "Uncommon", r: "Rare", h: "Holo rare", d: "Double rare", x: "Ultra rare", i: "Illustration rare", s: "Special illustration rare", g: "Gold or secret rare" }, RANKS = "curhdxisg";
 const vcKey = (id) => id.replaceAll(".", "~"), vcId = (key) => key.replaceAll("~", "."); // the database doesn't allow dots in names
 const hue = (id) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) * 137 % 360;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-function dealPack(rows, size = 10) { // rows: kind -> card numbers. Usually ten cards, the best one last. The chances are close to real packs.
-  const weighted = (odds) => { const has = Object.entries(odds).filter(([k]) => rows[k]?.length); let n = Math.random() * has.reduce((a, [, w]) => a + w, 0); for (const [k, w] of has) if ((n -= w) <= 0) return k; return has[0]?.[0] || pick(Object.keys(rows).filter((k) => rows[k].length)); };
-  const taken = new Set(), take = (k) => { let c; for (let t = 0; t < 20; t++) { c = pick(rows[k]); if (!taken.has(c)) break; } taken.add(c); return [k, c]; };
-  if (size === 10 && Math.random() < 1 / 500 && ["d", "x", "i", "s", "g", "h"].some((k) => rows[k]?.length)) return Array.from({ length: 10 }, () => take(weighted({ d: 5, x: 5, i: 6, s: 3, g: 2, h: 0.5 }))).sort((a, b) => RANKS.indexOf(a[0]) - RANKS.indexOf(b[0])); // a very lucky pack
-  const out = size === 10 ? [...Array(5).fill({ c: 1 }), ...Array(3).fill({ u: 1 }), { c: 50, u: 32, r: 9, i: 8, s: 1 }].map((odds) => take(weighted(odds))) : Array.from({ length: size - 1 }, () => take(weighted({ c: 60, u: 38, r: 2 })));
-  out.push(take(weighted({ r: 60, h: 22, d: 13, x: 5.5, s: 1.5, g: 1 })));
+function dealPack(rows, size = 10, odds = null) { // rows: kind -> cards. The best one comes last. The odds are each set's own, from packs-data.js.
+  for (const [every, ...parts] of odds?.god || []) if (Math.random() * every < 1) { // a god or demigod pack
+    const kinds = new Map(Object.entries(rows).flatMap(([k, l]) => l.map((c) => [c, k]))), got = [];
+    for (const [n, list] of parts) { const groups = list.split("|"), from = pick(groups).split(",").filter((c) => kinds.has(c)); if (!n) got.push(...from); else for (let k = 0; k < n && from.length; k++) got.push(from.splice(Math.floor(Math.random() * from.length), 1)[0]); }
+    while (got.length < size) { const c = pick((got.length % 3 ? rows.c : rows.u) || [...kinds.keys()]); if (!got.includes(c)) got.push(c); }
+    return got.map((c) => [kinds.get(c), c]).sort((a, b) => RANKS.indexOf(a[0]) - RANKS.indexOf(b[0]));
+  }
+  odds ??= { a: [[1.2, "g"], [1.5, "s"], [6, "x"], [16, "d"], [20, "h"]], b: [[8, "i"]] };
+  const listed = new Set([odds.e, ...odds.a.map((x) => x[1]), ...odds.b.map((x) => x[1])].filter((p) => p?.length > 1).flatMap((p) => p.split(","))), kind = new Map(Object.entries(rows).flatMap(([k, l]) => l.map((c) => [c, k])));
+  const pool = (p) => (p.length === 1 ? (rows[p] || []).filter((c) => !listed.has(c)) : p.split(",").filter((c) => kind.has(c))), any = [...kind.keys()], taken = new Set();
+  const take = (list) => { let c; for (let t = 0; t < 20; t++) { c = pick(list); if (!taken.has(c)) break; } taken.add(c); return [kind.get(c), c]; };
+  const first = (...kinds) => kinds.map(pool).find((l) => l.length) || any;
+  const slot = (list, rest) => { let n = Math.random() * 100; for (const [pct, p] of list) { if ((n -= pct) < 0) { const l = pool(p); return take(l.length ? l : rest()); } } return take(rest()); };
+  const normal = () => { const n = Math.random(); return n < 0.55 ? first("c", "u", "r") : n < 0.88 ? first("u", "c", "r") : first("r", "h", "u", "c"); }, plainCards = size - 1 - (size > 3) - !!odds.e;
+  const out = Array.from({ length: plainCards }, (_, n) => take(size === 10 ? (n < 5 ? first("c", "u", "r") : first("u", "c", "r")) : Math.random() < 0.6 ? first("c", "u", "r") : first("u", "c", "r")));
+  if (odds.e) out.push(take(pool(odds.e).length ? pool(odds.e) : any)); if (size > 3) out.push(slot(odds.b, normal)); out.push(slot(odds.a, () => first("r", "h", "u", "c")));
   return out.sort((a, b) => RANKS.indexOf(a[0]) - RANKS.indexOf(b[0]));
+}
+// The odds with whole card ids in them, the way the cards are named when a pack is opened
+const oddsOf = (set) => { const o = set[4]?.o; if (!o) return null; const p = (x) => (x.length > 1 ? x.split(",").map((t) => packId(set[0], t)).join(",") : x); return { a: o.a.map(([n, x]) => [n, p(x)]), b: o.b.map(([n, x]) => [n, p(x)]), e: o.e && p(o.e), god: o.god?.map(([n, ...parts]) => [n, ...parts.map(([k, x]) => [k, x.split("|").map((g) => g.split(",").map((t) => packId(set[0], t)).join(",")).join("|")])]) }; };
+// What sort of pack it was. An ordinary one never has more than two hits.
+const packRank = (cards) => { const hits = cards.filter((x) => "isgx".includes(x.k)).length; return hits > 7 ? "God pack!" : hits > 2 ? "Demigod pack!" : ""; };
+function oddsText(set) { // "Gold 1 in 180", rarest first
+  const o = set[4]?.o; if (!o) return ""; const kindOf = new Map(Object.entries(set[3]).flatMap(([k, v]) => v.split(",").map((c) => [c, k]))), sum = {};
+  let classic = 0; for (const [n, p] of [...o.a, ...o.b]) { if (/^=(30th-c|cel25cc)/.test(p)) { classic = n; continue; } const k = p.length === 1 ? p : kindOf.get(p.split(",")[0]); if ("dxisg".includes(k)) sum[k] = (sum[k] || 0) + n; }
+  const list = Object.entries(sum).sort((a, b) => RANKS.indexOf(b[0]) - RANKS.indexOf(a[0])).map(([k, n]) => `${KIND[k]} 1 in ${100 / n < 10 ? (100 / n).toFixed(1).replace(".0", "") : num(Math.round(100 / n))}`); if (classic) list.push(`Classic Collection 1 in ${(100 / classic).toFixed(1)}`);
+  const god = (o.god || []).map(([n, ...parts]) => `${parts.reduce((t, x) => t + (x[0] || 3), 0) > 7 ? "god" : "demigod"} pack about 1 in ${num(n)}`); return (list.length ? `${o.est ? "Estimated odds" : "Odds measured from real packs"}: ${list.join(", ")}.` : "") + (god.length ? ` Our guess: ${god.join(", ")}.` : "");
 }
 const packArt = (s, big) => s[4]?.pack ? `<span class="pack real"><img src="${sealedImg(s[4].pack).replace("_200w.jpg", big ? "_in_1000x1000.jpg" : "_400w.jpg")}" alt="" loading="lazy" onerror="this.parentNode.outerHTML=drawnPack(PACKS.sets.find((s)=>s[0]==='${esc(s[0])}'))"></span>` : drawnPack(s);
 const drawnPack = (s) => `<span class="pack" style="--h:${hue(s[0])}">${s[2] ? `<img src="${esc(safeImg(s[2] + ".webp") || "")}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(s[1])}</b></span>`;
+// Daily coins: 500 on day 1 and 250 more every day after that. Miss a day and it starts again. me.daily is the last day you collected (d) and how many in a row (n).
+const dayOf = (ms) => Math.floor((ms - new Date(ms).getTimezoneOffset() * 60e3) / 864e5), dailyPay = (n) => 250 + 250 * n;
+const dailyNow = (today = dayOf(Date.now())) => ({ done: me.daily.d >= today, n: me.daily.d >= today ? me.daily.n : me.daily.d === today - 1 ? me.daily.n + 1 : 1 });
+const dailyBox = () => { const { done, n } = dailyNow(); return `<div class="daily"><p><b>Daily coins, day ${num(n)}</b><span>${done ? `Collected. Come back tomorrow for ${num(dailyPay(n + 1))}.` : `Collect every day to get more each time. Miss a day and it goes back to ${num(dailyPay(1))}.`}</span></p>${done ? "" : `<button class="btn main" id="get-daily" ${packs.claiming ? "disabled" : ""}>Collect ${num(dailyPay(n))} coins</button>`}</div>`; };
+async function getDaily() {
+  if (packs.claiming) return; packs.claiming = true; const uid0 = session.uid, show = () => tab === "packs" && renderPacks($("#tab-packs")); show();
+  try {
+    await sync(); // you might have collected it on another device
+    const now = ONLINE ? await db(`users/${uid0}/clock`, "PUT", { ".sv": "timestamp" }) : Date.now(); // the server's time, so changing the date on your phone doesn't help
+    if (session.uid !== uid0) return;
+    const today = dayOf(now), { done, n } = dailyNow(today);
+    if (done) toast("You've already had today's coins. Come back tomorrow.");
+    else { me.daily = { d: today, n }; me.duel.e += dailyPay(n); me.duel.t = Date.now(); save(); queueSync(); toast(`+${num(dailyPay(n))} coins for day ${num(n)}`); }
+  } catch { toast("Couldn't get your coins. Check your internet and try again."); } finally { packs.claiming = false; show(); }
+}
 const packSwitch = (at) => `<div class="seg"><button data-vc="0" aria-pressed="${!at && !packs.mine}">Packs</button><button data-vc="1" aria-pressed="${!at && packs.mine}">My cards</button><button id="to-duel">Battle</button><button id="to-gear" aria-pressed="${at === "shop"}">Shop</button></div>${purse()}`;
 const vcSig = () => coins() + Object.entries(me.vc).map(([k, v]) => k + v.n).join() + packs.sort;
 let vcShown = "";
 function renderPacks(el) {
   if (!window.PACKS) { el.innerHTML = `<p class="empty">The file packs-data.js is missing. Put it next to index.html.</p>`; return; }
   if (packs.mine) { if (!$("#vc", el) || vcShown !== vcSig()) renderVc(el); return; }
-  if ($("#pack-q")) { $(".purse", el).outerHTML = purse(); return; }
-  el.innerHTML = packSwitch() + `<p class="soft">Every pack costs ${PRICE} coins. Win a battle to earn ${PRIZE}. The cards go in your virtual collection, not your real one.</p><label>Search packs<input id="pack-q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Evolving Skies"></label><div class="packs" id="pack-list"></div>`;
+  if ($("#pack-q")) { $(".purse", el).outerHTML = purse(); $(".daily", el).outerHTML = dailyBox(); return; }
+  el.innerHTML = packSwitch() + dailyBox() + `<p class="soft">Every pack costs ${PRICE} coins. Win a battle to earn ${PRIZE}, or find a god pack to get ${num(GODLY)}. The cards go in your virtual collection, not your real one.</p><label>Search packs<input id="pack-q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Evolving Skies"></label><div class="packs" id="pack-list"></div>`;
   $("#pack-q").value = packs.text; $("#pack-q").oninput = (e) => { packs.text = e.target.value; fillPacks(); }; fillPacks();
 }
 function fillPacks() {
@@ -1212,21 +1252,23 @@ async function openPack(b) {
   try {
     const by = await vcBook(), [id, , , raw, more] = pack.set, rows = {};
     for (const [k, v] of Object.entries(raw)) { rows[k] = v.split(",").map((n) => packId(id, n)).filter((n) => by.has(n)); }
-    const now = Date.now(), cards = dealPack(rows, more?.n).map(([k, n]) => ({ k, c: by.get(n) }));
+    const now = Date.now(), cards = dealPack(rows, more?.n, oddsOf(pack.set)).map(([k, n]) => ({ k, c: by.get(n) }));
     for (const x of cards) { const key = vcKey(x.c.id), had = me.vc[key]?.n || 0; x.fresh = !had; me.vc[key] = { n: had + 1, t: now }; }
+    if (packRank(cards) === "God pack!") me.duel.e += GODLY;
     me.duel.s += PRICE; me.duel.t = now; // paid only once the cards are yours
     save(); queueSync(); for (const x of cards) new Image().src = safeImg(bigImg(x.c));
     const calm = matchMedia("(prefers-reduced-motion:reduce)").matches; $(".pack", b).classList.add("torn"); await new Promise((r) => setTimeout(r, calm ? 0 : 650));
+    for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; } // the good ones can be anywhere in the pack
     pack.cards = cards; pack.at = 0; if (tab === "pack") renderPack($("#tab-pack"));
   } catch { b.disabled = false; toast("Couldn't reach the card list. Check your internet and try again."); }
 }
 function renderPack(el) {
   const sig = coins() + pack.set[0] + (pack.cards ? pack.at + "/" + pack.cards[0].c.id + me.vc[vcKey(pack.cards[0].c.id)]?.t : "-"); if (pack.shown === sig) return; pack.shown = sig; // syncing mustn't play it again
-  if (!pack.cards) { el.innerHTML = `<div class="stage"><button id="tear" aria-label="Open the pack">${packArt(pack.set, true)}</button>${purse()}${coins() < PRICE ? `<p>You need ${PRICE} coins to open this</p><button class="btn main" id="to-duel">Battle to win ${PRIZE} coins</button>` : `<p>Tap the pack to open it for ${PRICE} coins</p>`}<p class="soft">${pack.set[4]?.n || 10} cards, with the best one last${/^CBB/.test(pack.set[0]) ? ". There are no photos of these cards yet, so they show the Pokémon instead" : ""}</p></div>`; return; }
+  if (!pack.cards) { el.innerHTML = `<div class="stage"><button id="tear" aria-label="Open the pack">${packArt(pack.set, true)}</button>${purse()}${coins() < PRICE ? `<p>You need ${PRICE} coins to open this</p><button class="btn main" id="to-duel">Battle to win ${PRIZE} coins</button>` : `<p>Tap the pack to open it for ${PRICE} coins</p>`}<p class="soft">${pack.set[4]?.n || 10} cards, and the good ones can be anywhere${/^CBB/.test(pack.set[0]) ? ". There are no photos of these cards yet, so they show the Pokémon instead" : ""}</p>${oddsText(pack.set) ? `<p class="soft">${esc(oddsText(pack.set))}</p>` : ""}</div>`; return; }
   const x = pack.cards[pack.at];
   if (x) { el.innerHTML = `<div class="stage"><button id="next-card" class="flip kind-${x.k}" aria-label="${esc(x.c.name)}, ${KIND[x.k]}. Next card">${pic(bigImg(x.c), x.c.name)}</button><p role="status">${esc(x.c.name)}${x.fresh ? ` <span class="tag">New</span>` : ""}</p><p class="soft">${KIND[x.k]}, card ${pack.at + 1} of ${pack.cards.length}. Tap for the next one.</p><button class="btn" id="skip-pack">Skip to the end</button></div>`; return; }
   const fresh = pack.cards.filter((c) => c.fresh).length;
-  el.innerHTML = `<h2 style="margin-top:16px">${fresh ? `${fresh} new for your virtual collection` : "No new ones this time"}</h2>${purse()}${coins() < PRICE ? `<button class="btn main" id="to-duel">Battle to win ${PRIZE} coins</button>` : `<button class="btn main" id="again">Open another for ${PRICE} coins</button>`}<button class="btn" data-vc="1" id="see-vc">See my virtual cards</button><div class="grid">${[...pack.cards].reverse().map((v) => vcSlot(v.c, v.k, 1, v.fresh)).join("")}</div>`;
+  const rank = packRank(pack.cards); el.innerHTML = `${rank ? `<h2 class="godly">${rank}${rank === "God pack!" ? `<small>+${num(GODLY)} coins</small>` : ""}</h2>` : ""}<h2 style="margin-top:16px">${fresh ? `${fresh} new for your virtual collection` : "No new ones this time"}</h2>${purse()}${coins() < PRICE ? `<button class="btn main" id="to-duel">Battle to win ${PRIZE} coins</button>` : `<button class="btn main" id="again">Open another for ${PRICE} coins</button>`}<button class="btn" data-vc="1" id="see-vc">See my virtual cards</button><div class="grid">${[...pack.cards].sort((a, b) => RANKS.indexOf(b.k) - RANKS.indexOf(a.k)).map((v) => vcSlot(v.c, v.k, 1, v.fresh)).join("")}</div>`;
 }
 
 /* ---------- coin shop ----------
@@ -1869,6 +1911,7 @@ document.addEventListener("click", (e) => {
   else if (b.dataset.vc !== undefined) { packs.mine = b.dataset.vc === "1"; $("#tab-packs").innerHTML = ""; if (tab === "packs") render(); else go("packs"); }
   else if (b.dataset.pack) { pack.set = window.PACKS.sets.find((s) => s[0] === b.dataset.pack); pack.cards = null; pack.shown = ""; go("pack"); }
   else if (b.id === "to-gear") go("gear");
+  else if (b.id === "get-daily") getDaily();
   else if (b.dataset.gear) tapGear(b.dataset.gear);
   else if (b.id === "to-duel") { if (duel.stage !== "fight" || duel.fight?.phase === "over") duel.stage = "setup"; duel.shown = ""; go("duel"); }
   else if (b.dataset.deck) { duel.mode = b.dataset.deck; duel.shown = ""; renderDuel($("#tab-duel")); }

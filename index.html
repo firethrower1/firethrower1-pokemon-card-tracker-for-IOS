@@ -131,6 +131,7 @@ label>select,label>input{margin-top:4px;font-weight:400}
 .daily{display:flex;align-items:center;gap:14px;margin:14px 0;padding:14px 14px 14px 16px;border-radius:20px;background:var(--sheet);box-shadow:var(--lift)}.daily p{flex:1;min-width:0}.daily b,.daily span{display:block}.daily span{margin-top:2px;font-size:14px;color:var(--soft);line-height:1.4}.daily .btn{width:auto;flex:none;margin:0;min-height:46px;padding:0 16px}
 .odds{width:100%;max-width:420px;margin-top:16px;padding:16px 18px;border-radius:20px;background:var(--sheet);box-shadow:var(--lift);text-align:left}.odds b{display:block}.odds dl{display:grid;grid-template-columns:1fr auto;gap:9px 16px;margin:12px 0 0;font-size:15px}.odds dt{color:var(--soft)}.odds dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .godly{margin-top:16px;padding:14px;border-radius:16px;text-align:center;font-size:26px;color:#17203a;background:linear-gradient(100deg,#ffd76a,#ffb3d9,#c7b3ff,#a4e6ff,#ffe9a0);animation:pop .6s ease-out}.godly small{display:block;font-size:17px}@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}}
+.inf{width:40px;height:20px;background:linear-gradient(100deg,#ff5fae,#8f6bff 20%,#2ba8ff 40%,#fff 50%,#1fc98a 60%,#f2b705 80%,#ff5fae) 0 0/300% 100%;-webkit-mask:var(--inf) center/contain no-repeat;mask:var(--inf) center/contain no-repeat;--inf:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 24'%3E%3Cpath d='M24 12C20 5 15 3 11 3a9 9 0 0 0 0 18c4 0 9-2 13-9s9-9 13-9a9 9 0 0 1 0 18c-4 0-9-2-13-9Z' fill='none' stroke='%23000' stroke-width='4.4' stroke-linejoin='round'/%3E%3C/svg%3E");animation:inf 3.5s linear infinite}@keyframes inf{to{background-position:-300% 0}}@media (prefers-reduced-motion:reduce){.inf{animation:none}}
 .purse{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:100%;margin:14px auto 8px;padding:7px 16px 7px 10px;border-radius:99px;background:var(--sheet);box-shadow:var(--lift);font-size:15px;font-variant-numeric:tabular-nums}.purse i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b0,#f4c430 45%,#c98a0c);box-shadow:inset 0 0 0 2px #b97b08}
 .foes{display:flex;gap:10px;overflow-x:auto;padding:10px 0}.foes button{flex:none;width:96px;padding:12px 6px 10px;border-radius:20px;background:var(--sheet);box-shadow:var(--lift);display:grid;justify-items:center;gap:6px;border:2px solid transparent}.foes b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .foes [aria-pressed=true]{border-color:var(--blue)}#team [aria-pressed=true] .pic,#album-grid [aria-pressed=true] .pic,#t-all [aria-pressed=true] .pic{box-shadow:0 0 0 4px var(--blue)}
@@ -526,6 +527,7 @@ function mergeMine(remote) {
   if (remote?.daily?.d > me.daily.d) me.daily = remote.daily;
   Object.assign(me.gear, remote?.gear); if (remote?.use?.t > me.use.t) me.use = remote.use;
   if (remote?.starter && (!me.starter || remote.starter.t < me.starter.t)) me.starter = remote.starter; // the first one you opened counts
+  if (remote?.rich) me.rich = 1; // the secret code from Settings
   for (const [id, r] of Object.entries(remote?.albums || {})) if (r?.updated && !(me.albums[id]?.updated >= r.updated)) me.albums[id] = r;
   tidyWish();
   me.shops = remote?.shops || {};
@@ -547,6 +549,7 @@ function sync() {
         const o = remote[box]?.[id];
         if (!o || r.updated > o.updated || (r.priced || 0) > (o.priced || 0)) patch[`${box}/${id}`] = r;
       }
+      if (me.rich && !remote.rich) patch.rich = 1;
       for (const [id, r] of Object.entries(me.albums)) if (!(remote.albums?.[id]?.updated >= r.updated)) patch["albums/" + id] = r;
       for (const [id, at] of Object.entries(me.got)) if (!remote.got?.[id]) patch["got/" + id] = at;
       for (const [id, v] of Object.entries(me.vc)) if (!(remote.vc?.[id]?.n >= v.n) || [...(v.f || "")].some((f) => !(remote.vc[id].f || "").includes(f)) || Object.entries(v.x || {}).some(([f, c]) => c > (remote.vc[id].x?.[f] || 0))) patch["vc/" + id] = v;
@@ -1177,7 +1180,7 @@ async function snap() {
    Just for fun, and free. These cards are kept apart from your real ones, so they never count towards your collection or its price. */
 const packs = { mine: false, text: "", sort: "new" }, pack = { set: null, cards: null, packs: null, prize: 0, at: 0, shown: "" };
 // Coins: you start with some, winning battles earns more, and packs cost some. e is everything earned and s everything spent.
-const START = 1000, WELCOME = 4000, PRICE = 250, PRIZE = 500, GODLY = 10000, LATE = .7, coins = () => Math.max(0, START + me.duel.e - me.duel.s), num = (n) => n.toLocaleString("en-GB");
+const START = 1000, WELCOME = 4000, PRICE = 250, PRIZE = 500, GODLY = 10000, LATE = .7, rich = () => !!me.rich || String(session.name).toLowerCase() === "firethrower323", coins = () => rich() ? Infinity : Math.max(0, START + me.duel.e - me.duel.s), num = (n) => n.toLocaleString("en-GB");
 // ---------- sound ----------
 // Music is off until you turn it on. Nothing may give away what's in a pack early: every pack rips the same, a card sounds when you see it, and god packs wait for the last screen.
 const sounds = read("dex-sound", { music: false, fx: true }), clips = new Map(); let ac, playing = null;
@@ -1199,7 +1202,16 @@ function turned(skipped) { // the sound for what's on the screen now
 // The prize for a god pack isn't shown until you've seen the cards
 const hush = () => pack.secret || (pack.cards && pack.at < pack.cards.length) ? pack.prize : 0;
 const packRanks = () => (pack.packs || []).map(packRank);
-const purse = () => `<p class="purse"><i></i><b>${num(coins() - hush())}</b> coins</p>`;
+// The code itself isn't in here, only its fingerprint, because anyone can read this page
+async function useCode(text) {
+  const sum = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(plain(text).replace(/[^a-z0-9]/g, "")));
+  if ([...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, "0")).join("") !== "00789ce88836ad056fceac0913602c27926d7bd654f408f77812bda2b205f369") return toast("That code doesn't work");
+  me.rich = 1; vcShown = ""; save(); queueSync(); document.activeElement?.blur(); render(); fx("god"); toast("Infinite coins unlocked!");
+}
+document.addEventListener("submit", (e) => { if (e.target.id === "code-form") { e.preventDefault(); if (e.target.code.value.trim()) useCode(e.target.code.value); } });
+// 2,146,702,397 is shown as 2.14b. It's always rounded down, and the exact number is what's kept.
+function short(n) { if (n < 10000) return num(n); const at = Math.min(4, Math.floor(Math.log10(n) / 3 + 1e-9)), v = n / 1000 ** at, d = v < 10 ? 100 : v < 100 ? 10 : 1; return (Math.floor(v * d + 1e-6) / d).toLocaleString("en-GB") + "kmbt"[at - 1]; }
+const purse = () => rich() ? `<p class="purse"><i></i><b class="inf" role="img" aria-label="Infinite"></b> coins</p>` : `<p class="purse" title="${num(coins() - hush())}"><i></i><b>${short(coins() - hush())}</b> coins</p>`;
 const KIND = { c: "Common", u: "Uncommon", r: "Rare", h: "Holo rare", d: "Double rare", x: "Ultra rare", i: "Illustration rare", s: "Special illustration rare", g: "Gold or secret rare" }, RANKS = "curhdxisg";
 const vcKey = (id) => id.replaceAll(".", "~"), vcId = (key) => key.replaceAll("~", "."); // the database doesn't allow dots in names
 const hue = (id) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) * 137 % 360;
@@ -1911,7 +1923,7 @@ function render() {
       + (ONLINE && session.uid ? `<div class="panel">${face(session.name, session.uid, me.profile?.pic, "huge")}<h2 style="text-align:center">${esc(session.name)}</h2>
         <label class="btn" style="cursor:pointer">${me.profile?.pic ? "Change profile picture" : "Add a profile picture"}<input type="file" id="photo" accept="image/*" hidden></label>
         ${me.profile?.pic ? `<button class="btn" id="no-photo">Remove picture</button>` : ""}<p class="soft" style="margin-top:8px">People in your groups can see it.</p>
-        ${pushButton()}<button class="btn" id="logout">Log out</button><button class="btn bad" id="kill">Delete my account</button></div>` : "");
+        ${pushButton()}<button class="btn" id="logout">Log out</button><button class="btn bad" id="kill">Delete my account</button></div><div class="panel"><h2>Secret code</h2>${me.rich ? `<p class="soft" style="margin-top:4px">You have infinite coins.</p>` : `<form id="code-form"><label>Code<input name="code" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label><button class="btn">Use code</button></form>`}</div>` : "");
   }
   if (tab === "packs") { header("Virtual packs"); renderPacks(el); return; }
   if (tab === "gear") { header("Coin shop"); renderGear(el); return; }

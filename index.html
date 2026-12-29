@@ -133,9 +133,9 @@ label>select,label>input{margin-top:4px;font-weight:400}
 .godly{margin-top:16px;padding:14px;border-radius:16px;text-align:center;font-size:26px;color:#17203a;background:linear-gradient(100deg,#ffd76a,#ffb3d9,#c7b3ff,#a4e6ff,#ffe9a0);animation:pop .6s ease-out}.godly small{display:block;font-size:17px}@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}}
 .purse{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:100%;margin:14px auto 8px;padding:7px 16px 7px 10px;border-radius:99px;background:var(--sheet);box-shadow:var(--lift);font-size:15px;font-variant-numeric:tabular-nums}.purse i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b0,#f4c430 45%,#c98a0c);box-shadow:inset 0 0 0 2px #b97b08}
 .foes{display:flex;gap:10px;overflow-x:auto;padding:10px 0}.foes button{flex:none;width:96px;padding:12px 6px 10px;border-radius:20px;background:var(--sheet);box-shadow:var(--lift);display:grid;justify-items:center;gap:6px;border:2px solid transparent}.foes b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
-.foes [aria-pressed=true]{border-color:var(--blue)}#team [aria-pressed=true] .pic{box-shadow:0 0 0 4px var(--blue)}
+.foes [aria-pressed=true]{border-color:var(--blue)}#team [aria-pressed=true] .pic,#t-all [aria-pressed=true] .pic{box-shadow:0 0 0 4px var(--blue)}
 .small{display:block;font-size:14px;font-weight:400}.btn:has(.small){display:block}#team .qty{right:4px;top:4px}
-.duel-say{margin:0;padding:8px 12px;color:var(--ink);font-size:15px;min-height:40px;border-radius:14px;background:var(--sheet);font-weight:600;text-align:center}.moves .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}.moves .btn span{font-size:14px;font-weight:400}
+.duel-say{margin:0;padding:8px 12px;color:var(--ink);font-size:15px;min-height:40px;border-radius:14px;background:var(--sheet);font-weight:600;text-align:center}.duel-say.coach{border:3px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--foil) border-box;font-size:15px;line-height:20px;padding:8px 14px;max-width:340px}.moves .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}.moves .btn span{font-size:14px;font-weight:400}
 .arena{position:fixed;inset:0;z-index:30;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto 1fr auto auto;gap:4px;overflow:hidden;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));color:#fff;--big:19dvh;--small:9.4dvh;--hand:11.5dvh;
   background:radial-gradient(circle at 50% 44%,rgb(255 255 255/.26) 0 120px,transparent 121px),repeating-radial-gradient(circle at 50% 44%,rgb(255 255 255/.1) 0 2px,transparent 2px 30px),linear-gradient(180deg,#5b6fc4,#3f8fb3 48%,#2c7f86)}
 .arena>.matart{position:absolute;inset:0;height:100%;aspect-ratio:auto;border-radius:0;z-index:-1}.arena>.matart img{inset:22% 0;height:46%}
@@ -266,6 +266,7 @@ body:has(.arena) #toast{top:calc(54px + env(safe-area-inset-top));bottom:auto;z-
   <section id="tab-packs" hidden></section>
   <section id="tab-pack" hidden></section>
   <section id="tab-duel" hidden></section>
+  <section id="tab-trade" hidden></section>
   <section id="tab-gear" hidden></section>
   <section id="tab-login" hidden></section>
   <section id="tab-cube" hidden></section>
@@ -360,7 +361,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const local = read("dex-local", { rates: { EUR: 1.19, USD: 1.28 }, ratesAt: 0, prices: {} });
 let session = ONLINE ? read("dex-session", {}) : { uid: "solo", name: "You" };
 let me, chats;
-function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); me.wish ??= {}; me.got ??= {}; me.vc ??= {}; me.duel ??= { w: 0, l: 0, t: 0 }; me.duel.e ??= 0; me.duel.s ??= 0; me.gear ??= {}; me.use ??= { t: 0 }; me.daily ??= { d: 0, n: 0 }; chats = read("dex-chats-" + session.uid, {}); }
+function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); me.wish ??= {}; me.got ??= {}; me.vc ??= {}; me.duel ??= { w: 0, l: 0, t: 0 }; me.duel.e ??= 0; me.duel.s ??= 0; me.gear ??= {}; me.trades ??= {}; me.use ??= { t: 0 }; me.daily ??= { d: 0, n: 0 }; chats = read("dex-chats-" + session.uid, {}); }
 loadUser(); if (ONLINE && session.uid) navigator.storage?.persist?.().catch(() => {});
 function save() {
   if (!session.uid) return;
@@ -506,7 +507,7 @@ const authProblem = (e) => /EMAIL_EXISTS/.test(e.code) ? "That username is taken
   : e.status ? "The app's server isn't set up right yet." : "Couldn't connect. Check your internet and try again.";
 function logOut() {
   localStorage.removeItem("dex-me-" + session.uid); localStorage.removeItem("dex-chats-" + session.uid); localStorage.removeItem("dex-session");
-  session = {}; named = ""; token = ""; tokenEnds = 0; loadUser(); go(["home", "cube", "paint", "frames"].includes(tab) ? tab : "login");
+  Object.assign(trade, { foe: "", stage: "list", shown: "", calling: "" }); session = {}; named = ""; token = ""; tokenEnds = 0; loadUser(); go(["home", "cube", "paint", "frames"].includes(tab) ? tab : "login");
 }
 
 /* ---------- sync ----------
@@ -519,7 +520,8 @@ function mergeMine(remote) {
   for (const [id, r] of Object.entries(remote?.groups || {})) if (r?.updated && !(me.groups[id]?.updated >= r.updated)) me.groups[id] = r;
   for (const [id, r] of Object.entries(remote?.wish || {})) if (r?.updated && !(me.wish[id]?.updated >= r.updated)) me.wish[id] = r;
   for (const [id, at] of Object.entries(remote?.got || {})) if (!(me.got[id] <= at)) me.got[id] = at;
-  for (const [id, v] of Object.entries(remote?.vc || {})) { const m = me.vc[id], f = m || v.f ? mix(m && (m.f ?? (v.f ? "-" : "")), v.f ?? (m?.f ? "-" : "")) : ""; me.vc[id] = { ...(m?.n >= v.n ? m : v), ...(f && { f }) }; } // n is how many times you have ever pulled it. You only keep one, but the rest still count in Pack info
+  for (const [id, v] of Object.entries(remote?.vc || {})) { const m = me.vc[id], f = m || v.f ? mix(m && (m.f ?? (v.f ? "-" : "")), v.f ?? (m?.f ? "-" : "")) : ""; me.vc[id] = { ...(m?.n >= v.n ? m : v), t: Math.max(m?.t || 0, v.t || 0), ...(f && { f }), ...mixTurns(m?.x, v.x) }; }
+  for (const [k, n] of Object.entries(remote?.trades || {})) me.trades[k] = Math.max(me.trades[k] || 0, n); // n is how many times you have ever pulled it. You only keep one, but the rest still count in Pack info
   if (remote?.duel) for (const k of ["w", "l", "e", "s", "t"]) me.duel[k] = Math.max(me.duel[k] || 0, remote.duel[k] || 0); // these only ever go up, so two devices can't undo each other
   if (remote?.daily?.d > me.daily.d) me.daily = remote.daily;
   Object.assign(me.gear, remote?.gear); if (remote?.use?.t > me.use.t) me.use = remote.use;
@@ -545,7 +547,8 @@ function sync() {
         if (!o || r.updated > o.updated || (r.priced || 0) > (o.priced || 0)) patch[`${box}/${id}`] = r;
       }
       for (const [id, at] of Object.entries(me.got)) if (!remote.got?.[id]) patch["got/" + id] = at;
-      for (const [id, v] of Object.entries(me.vc)) if (!(remote.vc?.[id]?.n >= v.n) || [...(v.f || "")].some((f) => !(remote.vc[id].f || "").includes(f))) patch["vc/" + id] = v;
+      for (const [id, v] of Object.entries(me.vc)) if (!(remote.vc?.[id]?.n >= v.n) || [...(v.f || "")].some((f) => !(remote.vc[id].f || "").includes(f)) || Object.entries(v.x || {}).some(([f, c]) => c > (remote.vc[id].x?.[f] || 0))) patch["vc/" + id] = v;
+      for (const [k, n] of Object.entries(me.trades)) if (n > (remote.trades?.[k] || 0)) patch["trades/" + k] = n;
       if (["w", "l", "e", "s"].some((k) => me.duel[k] > (remote.duel?.[k] || 0))) patch.duel = me.duel;
       for (const k of Object.keys(me.gear)) if (!remote.gear?.[k]) patch["gear/" + k] = me.gear[k];
       if (me.daily.d > (remote.daily?.d || 0)) patch.daily = me.daily;
@@ -554,6 +557,7 @@ function sync() {
       if (me.profile && me.profile.updated > (remote.profile?.updated || 0)) patch.profile = me.profile;
       if (Object.keys(patch).length) await db("users/" + uid0, "PATCH", patch);
       for (const g of myGroups()) await syncGroup(g.id, uid0);
+      tradeCalls();
       offline = false; save();
     } catch (e) {
       if (session.uid !== uid0) return;
@@ -581,6 +585,7 @@ async function syncGroup(gid, uid0) {
     if (openGroup === gid) go("groups");
     toast(`You are no longer in ${name}`); again = true; return;
   }
+  catchUp(gid);
   const theirs = chats[gid].cards?.[uid0] || {}, patch = {};
   for (const i of myCards()) { const o = theirs[i.id]; if (!o || JSON.stringify(sorted(wire(i, gid))) !== JSON.stringify(sorted(o))) patch[`cards/${uid0}/${i.id}`] = wire(i, gid); }
   for (const id of Object.keys(theirs)) if (!me.cards[id] || me.cards[id].deleted) patch[`cards/${uid0}/${id}`] = null;
@@ -588,7 +593,8 @@ async function syncGroup(gid, uid0) {
   const got = Object.keys(me.got).sort().join(","), vcb = window.PACKS ? bestVc().join(",") : seat.vcb || "";
   // Your wishlist and achievements sit beside your name and picture, so everyone in the group can see it
   const wish = Object.fromEntries(myWish().map((i) => [i.id, wire(i)])), flat = (w) => JSON.stringify(sorted(w || {}).map(([k, i]) => [k, sorted(i)]));
-  if ((seat.pic || null) !== myPic || flat(seat.wish) !== flat(wish) || (seat.got || "") !== got || (seat.vcb || "") !== vcb) { patch[`members/${uid0}`] = { name: session.name, joined: seat.joined, pic: myPic, wish, got: got || null, vcb: vcb || null }; }
+  if ((seat.pic || null) !== myPic || flat(seat.wish) !== flat(wish) || (seat.got || "") !== got || (seat.vcb || "") !== vcb) { for (const [k, v] of Object.entries({ name: session.name, pic: myPic, wish, got: got || null, vcb: vcb || null })) patch[`members/${uid0}/${k}`] = v; } // one by one, because trades are kept there too
+  for (const [k, d] of Object.entries(seat.deals || {})) if (d.at < Date.now() - 30 * 864e5) patch[`members/${uid0}/deals/${k}`] = null;
   if (Object.keys(patch).length) {
     patch.stamp = Date.now();
     const news = myCards().some((i) => i.posts?.[gid] && i.posts[gid] !== theirs[i.id]?.posted);
@@ -1224,7 +1230,16 @@ const kindText = (k, f) => f === "H" && k === "h" ? KIND.h : KIND[k] + (f && FIN
 let foilIds; const foilPic = (id, f) => { // the real photo of a patterned one
   foilIds ??= new Map(window.PACKS.sets.flatMap((s) => Object.entries(s[4]?.foil || {}).flatMap(([p, l]) => l.split(",").map((x) => { const [t, n] = x.split(":"); return [packId(s[0], t) + p, Number(n)]; }))));
   return foilIds.get(id + f); };
-const seen = (v) => v ? v.f ?? "-" : ""; // which finishes of a card you have: "-" is the normal one
+const ever = (v) => v ? v.f ?? "-" : ""; // which finishes of a card you have ever had: "-" is the normal one
+// x counts how often a finish came or went, once it has been traded: odd means you have it. It only goes up, so two devices can't undo a trade.
+const turns = (v, f) => v?.x?.[f] || (ever(v).includes(f) ? 1 : 0);
+const seen = (v) => [...ever(v)].filter((f) => turns(v, f) % 2).join(""); // the finishes you have now
+const vcOwn = () => Object.keys(me.vc).filter((k) => seen(me.vc[k]));
+function gain(key, f, n = 1, now = Date.now()) { // true if it's new
+  const v = me.vc[key], c = turns(v, f), fresh = !(c % 2); me.vc[key] = { ...v, n: (v?.n || 0) + n, t: fresh ? now : v.t, f: mix(ever(v), f), ...(fresh && c && { x: { ...v.x, [f]: c + 1 } }) }; return fresh;
+}
+function lose(key, f) { const v = me.vc[key], c = turns(v, f); if (c % 2) me.vc[key] = { ...v, f: ever(v), x: { ...v.x, [f]: c + 1 } }; }
+const mixTurns = (a, b) => { const x = { ...a }; for (const [f, c] of Object.entries(b || {})) x[f] = Math.max(x[f] || 0, c); return Object.keys(x).length ? { x } : {}; };
 const mix = (a, b) => [...new Set((a || "") + (b || ""))].join("");
 const holoRare = new Set(), isHolo = (id, k) => { if (!holoRare.size) for (const s of window.PACKS.sets) { const f = s[4]?.o?.f || ""; for (const [q, l] of Object.entries(s[3])) if (q === "h" || (f === "a" && "cur".includes(q)) || (f.includes("h") && q === "r")) for (const t of l.split(",")) holoRare.add(packId(s[0], t)); } return holoRare.has(id); };
 // The odds with whole card ids in them, the way the cards are named when a pack is opened
@@ -1262,8 +1277,8 @@ async function getDaily() {
     else { me.daily = { d: today, n }; me.duel.e += dailyPay(n); me.duel.t = Date.now(); save(); queueSync(); toast(`+${num(dailyPay(n))} coins for day ${num(n)}`); }
   } catch { toast("Couldn't get your coins. Check your internet and try again."); } finally { packs.claiming = false; show(); }
 }
-const packSwitch = (at) => `<div class="seg"><button data-vc="0" aria-pressed="${!at && !packs.mine}">Packs</button><button data-vc="1" aria-pressed="${!at && packs.mine}">My cards</button><button id="to-duel">Battle</button><button id="to-gear" aria-pressed="${at === "shop"}">Shop</button></div>${purse()}`;
-const vcSig = () => coins() + Object.entries(me.vc).map(([k, v]) => k + (v.f || "")).join() + packs.sort;
+const packSwitch = (at) => `<div class="seg"><button data-vc="0" aria-pressed="${!at && !packs.mine}">Packs</button><button data-vc="1" aria-pressed="${!at && packs.mine}">Cards</button><button id="to-trade" aria-pressed="${at === "trade"}">Trade</button><button id="to-duel">Battle</button><button id="to-gear" aria-pressed="${at === "shop"}">Shop</button></div>${purse()}`;
+const vcSig = () => coins() + Object.entries(me.vc).map(([k, v]) => k + seen(v)).join() + packs.sort;
 let vcShown = "";
 function renderPacks(el) {
   if (!window.PACKS) { el.innerHTML = `<p class="empty">The file packs-data.js is missing. Put it next to index.html.</p>`; return; }
@@ -1309,7 +1324,7 @@ const vcSlot = (c, k, n, fresh, f) => `<button class="slot kind-${k}" data-big="
 function packStats(set) {
   const free = me.starter ? STARTERS[me.starter.d].cards : {}, mine = Object.entries(set[3]).flatMap(([k, l]) => l.split(",").map((t) => { const id = packId(set[0], t), v = me.vc[vcKey(id)]; return { id, k, v, t: v?.t || 0, n: (v?.n || 0) - (FREE.includes(id) ? 0 : free[id] || 0) }; })).filter((x) => x.n > 0);
   const opened = mine.length ? Math.max(1, Math.round(mine.reduce((s, x) => s + x.n, 0) / (set[4]?.n || 10))) : 0;
-  return { opened, spent: opened * PRICE, best: mine.flatMap((x) => [...seen(x.v)].map((f) => ({ ...x, f: f === "-" ? "" : f }))).sort((a, b) => vcRank(b.k, b.f) - vcRank(a.k, a.f) || b.t - a.t).slice(0, 24) };
+  return { opened, spent: opened * PRICE, best: mine.flatMap((x) => [...ever(x.v)].map((f) => ({ ...x, f: f === "-" ? "" : f }))).sort((a, b) => vcRank(b.k, b.f) - vcRank(a.k, a.f) || b.t - a.t).slice(0, 24) };
 }
 const worth = new Map(); // what a card is worth, or null if nobody knows
 const vcRank = (k, f) => f === "M" ? 5.5 : RANKS.indexOf(k) + (f === "R" || f === "N" ? .2 : f ? .4 : 0); // a Master Ball one sits just above an Ultra rare
@@ -1346,7 +1361,7 @@ async function openPack(b, count = 1) {
     const by = await vcBook(); clearTimeout(wait); const [id, , , raw, more] = pack.set, rows = {};
     for (const [k, v] of Object.entries(raw)) { rows[k] = v.split(",").map((n) => packId(id, n)).filter((n) => by.has(n)); }
     const now = Date.now(), list = Array.from({ length: count }, () => dealPack(rows, more?.n, oddsOf(pack.set)).map(([k, n, f]) => ({ k, f, c: by.get(n) })));
-    for (const x of list.flat()) { const key = vcKey(x.c.id), old = me.vc[key], mine = seen(old), f = x.f && x.f !== "H" ? x.f : "-"; x.fresh = !mine.includes(f); me.vc[key] = { n: (old?.n || 0) + 1, t: x.fresh ? now : old.t, f: mix(mine, f) }; }
+    for (const x of list.flat()) { x.fresh = gain(vcKey(x.c.id), x.f && x.f !== "H" ? x.f : "-", 1, now); }
     pack.prize = list.filter((l) => packRank(l) === "God pack!").length * GODLY; pack.secret = true; me.duel.e += pack.prize;
     me.duel.s += cost; me.duel.t = now; // paid only once the cards are yours
     save(); queueSync(); const packed = list.map((l) => packOrder(l, more, id)), cards = packed.flat(); for (const x of cards.slice(0, 10)) new Image().src = safeImg(bigPic(x.c, x.f));
@@ -1391,10 +1406,158 @@ function tapGear(k) {
   save(); queueSync(); const y = scrollY; renderGear($("#tab-gear")); scrollTo(0, y);
 }
 
+/* ---------- trading virtual cards ----------
+   Both people are in the trade at the same time. Each one only ever writes their own half, next to their name in a group you share.
+   Everyone has a session (sid) and a number (rev) that goes up whenever their cards or their lock change, so a yes only counts for exactly
+   the cards you both saw. When both have said yes, one side (the smaller id) writes the finished deal, and both sides apply it once. */
+const trade = { foe: "", gid: "", stage: "list", sid: "", rev: 0, cards: [], want: [], lock: 0, yes: "", their: null, live: false, both: 0, dup: "", have: null, pick: "", text: "", sent: 0, at: 0, dirty: false, busy: false, shown: "", got: [], asks: {}, looked: 0 };
+const TRADE_MAX = 20, WAIT = 2000;
+const cardsIn = (text, max = TRADE_MAX) => String(text || "").split(",").filter((t) => /^[^|]{2,60}\|[-RPMNLFQDK]$/.test(t)).slice(0, max);
+const tid = (t) => t.slice(0, t.lastIndexOf("|")), tfin = (t) => t.slice(-1), owns = (t) => seen(me.vc[vcKey(tid(t))]).includes(tfin(t));
+const seatOf = (who) => `groups/${trade.gid}/members/${who}`;
+const tradeGroup = (uid) => myGroups().map((g) => g.id).filter((g) => chats[g]?.members?.[uid]).sort()[0];
+const tradeName = () => foes().find((p) => p.id === trade.foe)?.name || "They";
+const dealKey = () => { const t = trade.their; if (!t) return ""; const a = [session.uid, trade.sid, trade.rev], b = [trade.foe, t.sid, t.rev]; return [a, b].sort((x, y) => (x[0] < y[0] ? -1 : 1)).map((x) => `${x[1]}_${x[2]}`).join("_"); };
+const bothLocked = () => !!(trade.lock && trade.live && trade.their?.lock);
+let clockGap = null; // how far this device's clock is from the server's
+async function serverNow() { if (clockGap === null) clockGap = (await db(`users/${session.uid}/clock`, "PUT", { ".sv": "timestamp" })) - Date.now(); return Date.now() + clockGap; }
+function openTrade(uid) {
+  const gid = tradeGroup(uid); if (!gid) return toast("You need to be in a group together to trade.");
+  Object.assign(trade, { foe: uid, gid, stage: "live", sid: Math.random().toString(36).slice(2, 10).padEnd(8, "0"), rev: 1, cards: [], want: [], lock: 0, yes: "", their: null, live: false, both: 0, dup: "", have: null, pick: "", text: "", sent: 0, at: 0, dirty: true, shown: "", got: [] });
+  if (tab === "trade") renderTrade($("#tab-trade")); else go("trade");
+  const have = Object.entries(me.vc).map(([k, v]) => [vcId(k), seen(v)]).filter(([, f]) => f).map(([id, f]) => id + "|" + f).join(",");
+  db(`groups/${gid}`, "PATCH", { [`members/${session.uid}/have`]: { sid: trade.sid, list: have }, stamp: Date.now() }).catch(() => {}); // the stamp makes the other person's app look
+  tradeTick();
+}
+function closeTrade() { // leaving
+  const { foe, gid } = trade; Object.assign(trade, { foe: "", stage: "list", their: null, live: false, pick: "", shown: "" });
+  if (foe && session.uid) db(`groups/${gid}`, "PATCH", { [`members/${session.uid}/trade`]: null, [`members/${session.uid}/have`]: null }).catch(() => {});
+}
+const tradeSay = () => ({ to: trade.foe, sid: trade.sid, rev: trade.rev, cards: trade.cards.join(","), want: trade.want.join(",") || null, lock: !!trade.lock, yes: trade.yes || null, dup: trade.dup || null, at: { ".sv": "timestamp" } });
+async function sendTrade() {
+  if (!trade.dirty && Date.now() - trade.sent < 8000) return;
+  const sid = trade.sid; trade.dirty = false;
+  try { const r = await db(seatOf(session.uid) + "/trade", "PUT", tradeSay()); if (sid === trade.sid) { trade.sent = Date.now(); trade.at = r.at; } } catch (e) { trade.dirty = true; throw e; }
+}
+function changeTrade() { trade.rev++; trade.yes = ""; trade.both = 0; trade.dirty = true; tradeTick(); renderTrade($("#tab-trade")); }
+async function tradeTick() {
+  if (trade.busy || trade.stage !== "live" || !session.uid) return; trade.busy = true; const sid = trade.sid, still = () => sid === trade.sid && trade.stage === "live";
+  try {
+    await sendTrade(); const t = await db(seatOf(trade.foe) + "/trade"); if (!still()) return;
+    if (trade.yes) { const deal = await db(seatOf(trade.foe) + "/deals/" + trade.yes); if (!still()) return; if (deal?.to === session.uid) return finishDeal(trade.yes, deal.get, deal.give); }
+    const live = t?.to === session.uid && t.at > trade.at - 25000, was = trade.live, old = trade.their;
+    trade.live = live; trade.their = live ? t : null;
+    if (live && (!was || old?.sid !== t.sid)) { fx("flip"); trade.have = null; trade.pick = trade.pick === "ask" ? "" : trade.pick; db(seatOf(trade.foe) + "/have").then((h) => { if (still() && h?.sid === t.sid) { trade.have = h.list || ""; renderTrade($("#tab-trade")); } }).catch(() => {}); }
+    if (was && !live) { toast(`${tradeName()} left the trade`); trade.pick = trade.pick === "ask" ? "" : trade.pick; }
+    if (trade.lock && ((was && !live) || (live && old && old.sid !== t.sid))) { trade.lock = 0; trade.rev++; trade.yes = ""; trade.dirty = true; }
+    if (live) { const dup = cardsIn(t.cards).filter(owns).join(","); if (dup !== trade.dup) { trade.dup = dup; trade.dirty = true; } }
+    if (trade.yes && trade.yes !== dealKey()) { trade.yes = ""; trade.dirty = true; } // something changed after you said yes
+    if (!bothLocked()) trade.both = 0; else if (!trade.both) { trade.both = Date.now(); setTimeout(() => renderTrade($("#tab-trade")), WAIT + 50); }
+    const key = dealKey();
+    if (bothLocked() && trade.yes === key && t.yes === key && session.uid < trade.foe) { // both said yes, and this is the side that finishes it
+      const give = trade.cards.join(","), get = cardsIn(t.cards).join(",");
+      trade.stage = "closing"; renderTrade($("#tab-trade"));
+      try { await db(`groups/${trade.gid}`, "PATCH", { [`members/${session.uid}/deals/${key}`]: { to: trade.foe, give, get, at: { ".sv": "timestamp" } }, stamp: Date.now() }); } catch (e) { if (sid === trade.sid) trade.stage = "live"; throw e; }
+      if (sid === trade.sid) finishDeal(key, give, get); else applyDeal(key, give, get); return;
+    }
+    if (trade.dirty) await sendTrade();
+  } catch {} finally { trade.busy = false; if (tab === "trade") renderTrade($("#tab-trade")); }
+}
+function applyDeal(key, give, get) {
+  if (me.trades[key] === 2) return; me.trades[key] = 2; const now = Date.now();
+  for (const t of cardsIn(give)) lose(vcKey(tid(t)), tfin(t));
+  for (const t of cardsIn(get)) gain(vcKey(tid(t)), tfin(t), 0, now);
+  save(); queueSync();
+}
+function finishDeal(key, give, get) {
+  const had = cardsIn(get).filter(owns); applyDeal(key, give, get); trade.stage = "done"; trade.got = cardsIn(get).map((t) => ({ t, fresh: !had.includes(t) })); trade.gave = cardsIn(give).length; trade.pick = ""; trade.shown = "";
+  db(`groups/${trade.gid}`, "PATCH", { [`members/${session.uid}/trade`]: null, [`members/${session.uid}/have`]: null }).catch(() => {});
+  fx("rare"); if (tab === "trade") { renderTrade($("#tab-trade")); scrollTo(0, 0); }
+}
+// A deal that was agreed just before someone closed the app is finished the next time it opens
+function catchUp(gid) {
+  for (const [uid, m] of Object.entries(chats[gid]?.members || {})) for (const [key, d] of Object.entries(m.deals || {})) {
+    if (uid === session.uid && me.trades[key] !== 2 && trade.stage !== "closing") applyDeal(key, d.give, d.get); else if (d.to === session.uid && me.trades[key] === 1 && trade.yes !== key) applyDeal(key, d.get, d.give);
+  }
+}
+// Tells you when somebody is waiting for you
+async function tradeCalls() {
+  for (const g of myGroups()) for (const [uid, m] of Object.entries(chats[g.id]?.members || {})) if (uid !== session.uid && m.trade?.to === session.uid && !trade.asks[m.trade.sid]) {
+    const now = await serverNow().catch(() => 0); if (!now || m.trade.at < now - 60000) continue; trade.asks[m.trade.sid] = 1; if (trade.foe !== uid) toast(`${m.name} wants to trade virtual cards with you`);
+  }
+}
+async function lookForTraders() { // while you're choosing who to trade with
+  if (tab !== "trade" || trade.stage !== "list" || document.hidden) return; trade.looked = Date.now();
+  try {
+    const now = await serverNow(), list = foes(), ask = (await Promise.all(list.map(async (p) => { const t = await db(`groups/${tradeGroup(p.id)}/members/${p.id}/trade`); return t?.to === session.uid && t.at > now - 25000 ? p.id : ""; }))).filter(Boolean).join();
+    if (trade.calling !== ask) { trade.calling = ask; if (tab === "trade" && trade.stage === "list") renderTrade($("#tab-trade")); }
+  } catch {}
+}
+setInterval(() => { if (trade.stage === "live") tradeTick(); else if (tab === "trade" && Date.now() - trade.looked > 3500) lookForTraders(); }, 1200);
+const tradeSlot = (by, kinds, t, tag, attr) => { const id = tid(t), f = tfin(t) === "-" ? "" : tfin(t), c = by.get(id) || { id, name: "New card", localId: "" }, k = kinds.get(id) || "c"; return vcSlot(c, k, 1, false, f || (isHolo(id, k) ? "H" : "")).replace(/<\/div>(?=<b>)/, `${tag ? `<i class="fresh">${tag}</i>` : ""}</div>`).replace(/data-big="[^"]*" data-small="[^"]*"/, (big) => attr || big).replace(/aria-label="[^"]*"/, attr ? `aria-label="${esc(c.name)}, ${esc(kindText(k, f))}"` : "$&"); };
+function renderTrade(el) {
+  if (tab !== "trade") return; const t = trade.their, now = Date.now(), open = now - trade.lock >= WAIT, ready = trade.both && now - trade.both >= WAIT, people = foes();
+  const sig = JSON.stringify([trade.stage, trade.foe, trade.live, trade.cards, trade.want, !!trade.lock, open, ready, trade.yes, t?.cards, t?.want, t?.lock, t?.yes, t?.dup, trade.pick, trade.have === null, trade.calling, people.map((p) => p.id + p.name), coins()]);
+  if (trade.shown === sig) return; header(trade.stage === "list" ? "Virtual packs" : `Trade with ${tradeName()}`); const same = trade.pick && trade.shownPick === trade.pick + (trade.have === null); trade.shown = sig;
+  if (trade.stage === "list") {
+    trade.shownPick = ""; const calls = (trade.calling || "").split(",");
+    el.innerHTML = packSwitch("trade") + `<h2>Trade with a friend</h2><p class="soft">You both need the app open. Pick someone, choose your cards, lock them in, and nothing moves until you've both said yes. You keep one of each card, so anything you give is gone.</p>`
+      + (people.length ? [...people].sort((a, b) => calls.includes(b.id) - calls.includes(a.id)).map((p) => `<button class="chat" data-trade="${esc(p.id)}">${face(p.name, p.id, p.pic)}<div><b>${esc(p.name)}</b>${calls.includes(p.id) ? `<span class="soft" style="color:var(--blue)">Wants to trade with you now</span>` : ""}</div></button>`).join("") : `<div class="empty"><h2>Nobody to trade with yet</h2><p class="soft" style="margin-top:6px">You can trade with anyone who's in a group with you.</p><button class="btn main" data-tab="groups">Go to groups</button></div>`);
+    if (now - trade.looked > 3500) lookForTraders(); return;
+  }
+  if (trade.stage === "done") {
+    el.innerHTML = `<h2 class="godly">Trade done!</h2><p class="soft" style="text-align:center">You gave ${tradeName()} ${plural(trade.gave, "card")} and got ${plural(trade.got.length, "card")}.</p><div class="grid" id="t-get"></div><button class="btn main" data-trade="${esc(trade.foe)}">Trade with ${esc(tradeName())} again</button><button class="btn" data-vc="1">See my virtual cards</button>`;
+    fillTrade("#t-get", trade.got.map((x) => [x.t, x.fresh ? "New" : "Had it"])); return;
+  }
+  if (trade.pick) { if (same) return markPicks(); trade.shownPick = trade.pick + (trade.have === null); return renderPicker(el); }
+  trade.shownPick = ""; const name = esc(tradeName()), theirs = cardsIn(t?.cards), want = cardsIn(t?.want), dup = cardsIn(t?.dup), extra = theirs.filter(owns).length, wanted = want.filter((x) => owns(x) && !trade.cards.includes(x));
+  const say = trade.stage === "closing" ? "Swapping the cards…" : !trade.live ? `Waiting for ${name}. They need to open Trade and tap your name.` : trade.yes && t.yes === trade.yes ? "You both said yes. Swapping the cards…" : trade.yes ? `You said yes. Waiting for ${name}.` : bothLocked() ? (t.yes === dealKey() ? `${name} said yes. Happy with it?` : "You're both locked in. Check the cards, then say yes.") : trade.lock ? `You're locked in. Waiting for ${name} to lock in.` : t.lock ? `${name} is locked in. Choose your cards and lock in too.` : "Choose your cards, then lock them in.";
+  el.innerHTML = `<div class="panel"><p role="status" style="font-weight:500">${say}</p>${bothLocked() ? (trade.yes ? `<button class="btn" id="t-no">Take back my yes</button>` : `<button class="btn main" id="t-yes" ${ready ? "" : "disabled"}>${ready ? "Yes, trade" : "Check the cards…"}</button>`) : ""}${trade.lock ? `<button class="btn" id="t-unlock" ${open ? "" : "disabled"}>Unlock my cards</button>` : `<button class="btn main" id="t-lock" ${trade.live ? "" : "disabled"}>Lock in ${trade.cards.length ? plural(trade.cards.length, "card") : "no cards"}</button>`}</div>
+    ${wanted.length && !trade.lock ? `<div class="bar" style="margin-top:18px"><h2>${name} wants</h2></div><p class="soft">Tap a card to put it in the trade.</p><div class="grid" id="t-want"></div>` : ""}
+    <div class="bar" style="margin-top:18px"><h2 style="flex:1">You give</h2>${trade.lock ? `<span class="soft">Locked</span>` : ""}</div>${trade.lock ? "" : `<button class="btn" data-pick="give">Choose my cards</button>`}${trade.cards.length ? `<div class="grid" id="t-give"></div>` : `<p class="soft">Nothing yet. You can trade nothing if you want to.</p>`}
+    <div class="bar" style="margin-top:18px"><h2 style="flex:1">You get</h2>${t?.lock ? `<span class="soft">Locked</span>` : ""}</div>${trade.live ? `<button class="btn" data-pick="ask" ${trade.have === null ? "disabled" : ""}>Look at ${name}'s cards</button>` : ""}${theirs.length ? `${extra ? `<p class="soft">You already have ${extra === theirs.length ? (extra > 1 ? "all of these" : "this") : extra + " of these"}, and you only keep one of each.</p>` : ""}<div class="grid" id="t-get"></div>` : `<p class="soft">Nothing yet.</p>`}
+    ${trade.want.length ? `<p class="soft" style="margin-top:14px">You've asked for ${plural(trade.want.length, "card")}.</p>` : ""}<button class="btn" id="t-leave" style="margin-top:18px">Leave the trade</button>`;
+  fillTrade("#t-want", wanted.map((x) => [x, "Wanted", `data-put="${esc(x)}"`])); fillTrade("#t-give", trade.cards.map((x) => [x, dup.includes(x) ? "They have it" : want.includes(x) ? "Wanted" : "", trade.lock ? "" : `data-put="${esc(x)}"`])); fillTrade("#t-get", theirs.map((x) => [x, owns(x) ? "You have it" : "New"]));
+}
+async function fillTrade(sel, list) {
+  if (!list.length || !$(sel)) return; const box = $(sel); let by = null; try { by = await vcBook(); } catch { box.innerHTML = `<p class="soft">Couldn't reach the card list. Check your internet and try again.</p>`; return; }
+  const kinds = vcKinds(); box.innerHTML = list.map(([t, tag, attr]) => tradeSlot(by, kinds, t, tag, attr)).join("");
+}
+// Your cards to give, or theirs to ask for
+async function renderPicker(el) {
+  const ask = trade.pick === "ask", name = esc(tradeName()), sid = trade.sid;
+  el.innerHTML = `<h2 style="margin-top:16px">${ask ? `${name}'s cards` : "Choose your cards"}</h2><p class="soft">${ask ? `Tap the ones you'd like. They'll come up as wanted on ${name}'s screen.` : `Tap up to ${TRADE_MAX} cards to put them in the trade.`}</p><label>Search<input id="t-q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Eevee"></label><button class="btn main" data-pick="" id="t-picked"></button><div class="grid" id="t-all"><p class="soft">Getting the cards…</p></div>`; markPicks();
+  try {
+    const by = await vcBook(), kinds = vcKinds(); if (!$("#t-all") || sid !== trade.sid || trade.pick !== (ask ? "ask" : "give")) return;
+    const all = (ask ? trade.have.split(",").filter((x) => x.includes("|")).map((x) => [x.slice(0, x.lastIndexOf("|")), x.slice(x.lastIndexOf("|") + 1)]) : Object.entries(me.vc).map(([k, v]) => [vcId(k), seen(v)])).filter(([id]) => by.has(id)).flatMap(([id, f]) => [...f].map((x) => ({ t: id + "|" + x, words: plain(by.get(id).name), r: vcRank(kinds.get(id) || "c", x) }))).sort((a, b) => b.r - a.r);
+    const fill = () => { const words = plain($("#t-q").value).split(/\s+/).filter(Boolean), list = all.filter((x) => words.every((w) => x.words.includes(w))), box = $("#t-all"); box.innerHTML = list.length ? "" : `<p class="soft">${all.length ? "No cards match that." : "No virtual cards yet."}</p>`; if (list.length) showAll(box, list, (x) => tradeSlot(by, kinds, x.t, ask && !owns(x.t) ? "New" : "", `data-put="${esc(x.t)}" aria-pressed="${picked().includes(x.t)}"`)); };
+    $("#t-q").oninput = fill; fill();
+  } catch { if ($("#t-all")) $("#t-all").innerHTML = `<p class="soft">Couldn't reach the card list. Check your internet and try again.</p>`; }
+}
+const picked = () => (trade.pick === "ask" ? trade.want : trade.cards);
+function markPicks() { const l = picked(); if ($("#t-picked")) $("#t-picked").textContent = l.length ? (trade.pick === "ask" ? `Ask for ${plural(l.length, "card")}` : `Done, ${plural(l.length, "card")} chosen`) : "Done"; for (const b of document.querySelectorAll("#t-all [data-put]")) b.setAttribute("aria-pressed", l.includes(b.dataset.put)); }
+function putCard(t) {
+  if (trade.stage !== "live") return; const l = picked(), had = l.includes(t);
+  if (trade.pick !== "ask" && trade.lock) return; if (!had && l.length >= TRADE_MAX) return toast(`You can only choose ${TRADE_MAX} cards at a time.`);
+  const next = had ? l.filter((x) => x !== t) : [...l, t]; if (trade.pick === "ask") { trade.want = next; trade.dirty = true; tradeTick(); renderTrade($("#tab-trade")); } else { trade.cards = next; changeTrade(); }
+}
+function tradeTap(b) {
+  if (b.dataset.trade) openTrade(b.dataset.trade);
+  else if (b.dataset.put) putCard(b.dataset.put);
+  else if (b.dataset.pick !== undefined) { trade.pick = b.dataset.pick; renderTrade($("#tab-trade")); scrollTo(0, 0); }
+  else if (b.id === "t-lock") { if (!trade.live) return; trade.cards = trade.cards.filter(owns); trade.lock = Date.now(); fx("flip"); changeTrade(); setTimeout(() => renderTrade($("#tab-trade")), WAIT + 50); }
+  else if (b.id === "t-unlock") { if (Date.now() - trade.lock < WAIT) return; trade.lock = 0; changeTrade(); }
+  else if (b.id === "t-yes") { if (!bothLocked() || Date.now() - trade.both < WAIT) return; trade.yes = dealKey(); me.trades[trade.yes] ??= 1; save(); queueSync(); trade.dirty = true; tradeTick(); renderTrade($("#tab-trade")); }
+  else if (b.id === "t-no") { trade.yes = ""; trade.dirty = true; tradeTick(); renderTrade($("#tab-trade")); }
+  else if (b.id === "t-leave") { closeTrade(); renderTrade($("#tab-trade")); scrollTo(0, 0); }
+  else return false;
+  return true;
+}
+
 /* ---------- battles ----------
    The rules are in battle.js. The app plays the other side, so they don't have to be there. Nobody ever loses a card. */
 const duel = { stage: "setup", mode: "vc", foe: "", fight: null, shown: "", cards: [], sel: 0, aim: null, rev: 0, seen: 0 };
-const bestVc = () => { const kinds = vcKinds(); return Object.keys(me.vc).map(vcId).sort((a, b) => RANKS.indexOf(kinds.get(b) || "c") - RANKS.indexOf(kinds.get(a) || "c") || (a < b ? -1 : 1)).slice(0, 40); };
+const bestVc = () => { const kinds = vcKinds(); return vcOwn().map(vcId).sort((a, b) => RANKS.indexOf(kinds.get(b) || "c") - RANKS.indexOf(kinds.get(a) || "c") || (a < b ? -1 : 1)).slice(0, 40); };
 const deckList = (text) => Object.fromEntries(text.split(" ").map((x) => x.split("*")).map(([id, n]) => [id, Number(n)]));
 const BOT = deckList("sv03.5-066*2 sv03.5-067*2 sv03.5-068*2 sv03.5-106*2 sv03.5-107*2 sv03.5-143*2 sv01-189*2 sv01-185*2 sv01-188*2 sv01-194*1 sv02-172*1"); // the bot's deck, always the same
 // Two of each of these are free for everyone: Professor's Research, Poke Ball, Potion, Switch, Boss's Orders, and some Pokemon that work with any energy
@@ -1414,7 +1577,7 @@ function realFighters(list) { // once each, with how many there are
 }
 async function vcFighters(ids) { const by = await vcBook(); return ids.map((id) => by.get(id)).filter((c) => c && playable(c.name)).map((c) => ({ id: c.id, name: c.name, img: cardImg(c), n: 1 })); }
 async function myFighters() { // your cards, then the ones that are free for everyone
-  const kinds = vcKinds(), own = duel.mode === "real" ? realFighters(myCards()) : (await vcFighters(Object.keys(me.vc).map(vcId).sort((a, b) => RANKS.indexOf(kinds.get(b) || "c") - RANKS.indexOf(kinds.get(a) || "c")))).map((c) => ({ ...c, n: Battle.SAME })), have = new Set(own.map((c) => c.id));
+  const kinds = vcKinds(), own = duel.mode === "real" ? realFighters(myCards()) : (await vcFighters(vcOwn().map(vcId).sort((a, b) => RANKS.indexOf(kinds.get(b) || "c") - RANKS.indexOf(kinds.get(a) || "c")))).map((c) => ({ ...c, n: Battle.SAME })), have = new Set(own.map((c) => c.id));
   return [...own.map((c) => FREE.includes(c.id) ? { ...c, n: Math.max(2, c.n) } : c), ...(await freeCards()).filter((c) => !have.has(c.id))];
 }
 const freeCards = async () => (await vcFighters(FREE)).map((c) => ({ ...c, n: 2, free: true }));
@@ -1449,7 +1612,7 @@ async function recommend(b) {
 }
 function openStarter() { // one per person, and you can't choose which
   if (me.starter) return; const d = Math.floor(Math.random() * STARTERS.length), now = Date.now(); me.starter = { d, t: now };
-  for (const [id, n] of Object.entries(STARTERS[d].cards)) if (!FREE.includes(id)) me.vc[vcKey(id)] = { n: (me.vc[vcKey(id)]?.n || 0) + n, t: me.vc[vcKey(id)]?.t || now, f: mix(seen(me.vc[vcKey(id)]), "-") };
+  for (const [id, n] of Object.entries(STARTERS[d].cards)) if (!FREE.includes(id)) gain(vcKey(id), "-", n, now);
   useStarter(); queueSync(); toast(`You got the ${STARTERS[d].name} deck!`);
 }
 function useStarter() { duel.mode = "vc"; (me.decks ??= {}).vc = { ...STARTERS[me.starter.d].cards }; save(); duel.shown = ""; renderDuel($("#tab-duel")); }
@@ -1459,7 +1622,7 @@ async function renderDuel(el) {
   const list = foes(), mine = duel.mode; if (!list.some((p) => p.id === duel.foe)) duel.foe = duel.foe || "bot";
   if (duel.foe !== "bot" && !list.some((p) => p.id === duel.foe)) duel.foe = "bot";
   el.innerHTML = `<div class="seg"><button data-deck="vc" aria-pressed="${mine === "vc"}">Virtual collection</button><button data-deck="real" aria-pressed="${mine === "real"}">Real collection</button></div>
-    ${purse()}<p class="soft">Win to earn ${PRIZE} coins. You've won ${me.duel.w} and lost ${me.duel.l}. The app plays the other side, so you can battle any time, and nobody loses their cards.</p>
+    ${purse()}<p class="soft">Win to earn ${PRIZE} coins. You've won ${me.duel.w} and lost ${me.duel.l}. The app plays the other side, so you can battle any time, and nobody loses their cards.</p><button class="btn${me.duel.w + me.duel.l ? "" : " main"}" id="learn">Learn to battle</button>
     <h2 style="margin-top:16px">Who are you battling?</h2><div class="foes">${[{ id: "bot", name: "Bot" }, ...list].map((p) => `<button data-foe="${esc(p.id)}" aria-pressed="${p.id === duel.foe}">${face(p.name, p.id, p.pic)}<b>${esc(p.name)}</b></button>`).join("")}</div>
     ${duel.foe === "bot" ? `<p class="soft">The bot always plays the same Machamp deck.</p>` : ""}${list.length ? "" : `<p class="soft">Join a group to battle your friends too.</p>`}
     <h2 style="margin-top:16px">Your deck</h2><p class="soft" id="team-say"></p>
@@ -1487,9 +1650,34 @@ async function startDuel(b) {
     const mine = await deckCards(deckOf(), duel.cards), theirs = await foeDeck();
     if (!mine.some((c) => c.i.kind === "mon" && !c.i.step)) { toast("Your deck needs a Basic Pokémon to start with"); throw 0; }
     if (!theirs.some((c) => c.i.kind === "mon" && !c.i.step)) { toast(`${name} has no ${duel.mode === "real" ? "real" : "virtual"} Pokémon to battle with yet`); throw 0; }
-    const g = new Battle.Game({ name: "You", deck: mine }, { name, deck: theirs }, Math.random() < 0.5 ? "me" : "foe"); Object.assign(duel, { fight: g, stage: "fight", shown: "", sel: 0, aim: null, flip: true, paid: false });
+    const g = new Battle.Game({ name: "You", deck: mine }, { name, deck: theirs }, Math.random() < 0.5 ? "me" : "foe"); Object.assign(duel, { fight: g, stage: "fight", shown: "", sel: 0, aim: null, flip: true, paid: false, learn: false });
     setTimeout(() => { if (duel.fight === g) { duel.flip = false; repaint(); } }, 1900); repaint();
   } catch (e) { if (e) toast("Couldn't reach the card list. Check your internet and try again."); if ($("#fight")) { $("#fight").disabled = false; $("#fight").textContent = "Start battle"; } }
+}
+// The practice battle: a lent deck against the bot, and a hint for every step. It doesn't count, so there are no coins either.
+async function startLesson(b) {
+  b.disabled = true; b.textContent = "Getting the cards ready…"; const lent = STARTERS[0].cards;
+  try {
+    const mine = await deckCards(lent, await vcFighters(Object.keys(lent))), theirs = await deckCards(BOT, await vcFighters(Object.keys(BOT)));
+    const g = new Battle.Game({ name: "You", deck: mine }, { name: "Bot", deck: theirs }, "foe"); Object.assign(duel, { fight: g, stage: "fight", shown: "", sel: 0, aim: null, flip: true, paid: false, learn: true });
+    setTimeout(() => { if (duel.fight === g) { duel.flip = false; repaint(); } }, 1900); repaint();
+  } catch { toast("Couldn't reach the card list. Check your internet and try again."); b.disabled = false; b.textContent = "Learn to battle"; }
+}
+function coach(g) { // what to do next
+  const p = g.me, m = p.active, plays = p.hand.filter((c) => g.canPlay("me", c)), c = p.hand.find((x) => x.key === duel.sel), on = g.mons("me").find((x) => x.key === duel.sel);
+  if (duel.flip) return "A coin flip decides who goes first.";
+  if (g.phase === "setup") return !m ? "These are your cards. Tap a glowing one to make it your Active Pokémon, the one that fights." : p.bench.length < 3 && p.hand.some((x) => g.basic(x)) ? "Now tap any other glowing Pokémon. They wait on your bench as backups. Then press Start." : "That's all your Basic Pokémon. Press Start.";
+  if (g.phase === "choose") return "Your Active Pokémon was knocked out. Tap one on your bench to take over.";
+  if (g.phase !== "play" || g.turn !== "me") return g.phase === "over" ? g.say : g.count < 2 ? "It's the bot's turn, so just watch. Whoever goes first gets no energy on their first turn." : g.say;
+  if (duel.aim) return duel.aim.why === "energy" ? "Tap your Active Pokémon, the big one, to give it the energy." : duel.aim.why === "retreat" ? "Tap who comes in instead." : "Tap the Pokémon to use it on.";
+  if (c) return !plays.includes(c) ? "You can't use that one yet. Close it and tap a glowing card instead." : c.i.trainer ? "Trainer cards help you out. Press Use." : c.i.step ? "Press Evolve. It gets stronger and keeps its energy." : "Press Put on bench. It's your backup if your Active one is knocked out.";
+  if (on) return on !== m ? "This one's on your bench. Only your Active Pokémon can attack." : m.i.attacks.some((a) => g.canAttack("me", a)) ? "Tap an attack. The dots are the energy it needs, and the number is the damage it does." : "Its attacks need more energy, so close this for now. You get 1 energy every turn.";
+  if (p.zone) return "You get 1 energy each turn. Tap the glowing circle on the right.";
+  if (plays.some((x) => x.i.kind === "mon" && x.i.step)) return "You can evolve! Tap the glowing evolution card in your hand.";
+  if (p.bench.length < 2 && plays.some((x) => x.i.kind === "mon" && !x.i.step)) return "Tap a glowing Pokémon in your hand to add a backup to your bench.";
+  if (plays.some((x) => /^(draw|ball|heal)$/.test(x.i.trainer?.id))) return "You've got a Trainer card to use. Tap a glowing one in your hand.";
+  if (m?.i.attacks.some((a) => g.canAttack("me", a))) return g.me.points + g.foe.points ? "Time to attack! Tap your Active Pokémon. Attacking ends your turn." : "Tap your Active Pokémon to attack. A knockout is 1 point, or 2 for an ex. First to 3 wins!";
+  return "You can't attack yet, so press End turn. You'll get another energy next time.";
 }
 const TYPE = { Grass: "#4fa84a", Fire: "#e8552d", Water: "#3a9bdc", Lightning: "#f2c230", Psychic: "#a45cc0", Fighting: "#b5653a", Darkness: "#3b4560", Metal: "#94a1ad", Dragon: "#b59a2e", Fairy: "#e27fb0", Colorless: "#d9dce3" };
 const bigOf = (img) => img.replace("/low.webp", "/high.webp").replace("_200w.jpg", "_in_1000x1000.jpg");
@@ -1498,13 +1686,13 @@ function repaint() { duel.rev++; if (tab === "duel") renderDuel($("#tab-duel"));
 let foeTimer = 0;
 function moved() { // after anything happens: show it, pay out if it's over, and let the other side take their turn
   const g = duel.fight; duel.sel = 0; duel.aim = null; repaint();
-  if (g.phase === "over" && !duel.paid) { duel.paid = true; const won = g.winner === "me", lost = g.winner === "foe"; me.duel = { ...me.duel, w: me.duel.w + won, l: me.duel.l + lost, e: me.duel.e + (won ? PRIZE : 0), t: Date.now() }; save(); queueSync(); repaint(); fx(won ? "win" : "lose", .5); return; }
-  clearTimeout(foeTimer); if (g.phase === "play" && g.turn === "foe") foeTimer = setTimeout(() => { if (duel.fight === g && g.phase === "play" && g.turn === "foe") { g.step("foe"); moved(); } }, 1250);
+  if (g.phase === "over" && !duel.paid) { duel.paid = true; const won = g.winner === "me", lost = g.winner === "foe"; if (duel.learn) return fx(won ? "win" : "lose", .5); me.duel = { ...me.duel, w: me.duel.w + won, l: me.duel.l + lost, e: me.duel.e + (won ? PRIZE : 0), t: Date.now() }; save(); queueSync(); repaint(); fx(won ? "win" : "lose", .5); return; }
+  clearTimeout(foeTimer); if (g.phase === "play" && g.turn === "foe") foeTimer = setTimeout(() => { if (duel.fight === g && g.phase === "play" && g.turn === "foe") { g.step("foe"); moved(); } }, duel.learn ? 2200 : 1250);
 }
 function boardTap(b) { // everything you can tap on the board
   const g = duel.fight, d = b.dataset, key = Number(d.key), aim = duel.aim; if (!g || duel.flip) return;
   if (d.do === "leave") return go("packs");
-  if (d.do === "quit") { if (confirm("Give up this battle? It counts as a loss.")) { g.giveUp(); moved(); } return; }
+  if (d.do === "quit") { if (confirm(duel.learn ? "Stop practising?" : "Give up this battle? It counts as a loss.")) { g.giveUp(); moved(); } return; }
   if (g.phase === "setup") { if (d.do === "begin") { g.begin(); return moved(); } if (d.hand) { const c = g.me.hand.find((x) => x.key === key); if (!g.place("me", key)) toast(c.i.kind === "mon" && c.i.step ? `${c.name} evolves from another card, so it can't start` : g.basic(c) ? "Your bench is full" : "Start with Basic Pokémon"); } else if (d.mon) g.unplace("me", key); return repaint(); }
   if (g.phase === "choose") { if (d.mon && g.choose(key)) moved(); return; }
   if (d.do === "close") { duel.sel = 0; duel.aim = null; return repaint(); }
@@ -1534,6 +1722,7 @@ function renderFight(el) {
   const coinsUp = events.filter((e) => e.kind === "coin").slice(0, 6); if (coinsUp.length) fx("coin"); if (events.some((e) => e.kind === "hit")) fx("hit", coinsUp.length ? .4 : 0); else if (events.some((e) => e.kind === "heal")) fx("heal");
   let say = duel.flip ? "Flipping your coin…" : g.phase === "setup" ? `${g.turn === "me" ? "Heads! You go first." : `Tails! ${g.foe.name} goes first.`} ${g.me.active ? "Add more to your bench, or start." : "Tap a Basic Pokémon to be your Active one."}` : g.say;
   if (g.phase === "choose") say += " Pick your next Active Pokémon."; else if (duel.aim) say = duel.aim.why === "energy" ? "Tap a Pokémon to give it the energy." : duel.aim.why === "retreat" ? "Tap who comes in instead." : "Tap who to use it on.";
+  if (duel.learn) say = coach(g);
   // what you can do with the card you tapped
   let sheet = ""; const h = g.me.hand.find((c) => c.key === duel.sel), m = [...g.mons("me"), ...g.mons("foe")].find((x) => x.key === duel.sel), c = h || m;
   if (c && g.phase === "play") {
@@ -1542,12 +1731,12 @@ function renderFight(el) {
     sheet = `<div class="sheet2"><button class="x" data-do="close" aria-label="Close">×</button><button class="peek" data-big="${esc(bigOf(c.img))}" data-small="${esc(c.img)}" aria-label="See ${esc(c.name)} bigger">${pic(c.img, c.name)}</button><div><b>${esc(c.name)}</b>${t ? `<p>${t.id === "heal" && t.amount < 900 ? `Heal ${t.amount} damage from one of your Pokémon.` : esc(t.text)}${t.supporter ? " You can use one Supporter each turn." : ""}</p>` : `<p>${m ? m.hp + " of " : ""}${c.i.hp} HP, ${esc(c.i.type)}${c.i.weak.length ? `, weak to ${esc(c.i.weak.join(", "))}` : ""}${h && c.i.step ? `. Evolves from ${esc(c.i.from.replace(/\b\w/g, (x) => x.toUpperCase()))}` : ""}</p>${c.i.attacks.map(row).join("")}`}
       ${h ? `<button class="btn main" data-do="play" ${mine && g.canPlay("me", h) ? "" : "disabled"}>${t ? "Use" : c.i.step ? "Evolve" : "Put on bench"}</button>` : ""}${own && mine && g.me.zone ? `<button class="btn" data-do="attach">Attach ${esc(g.me.zone)} energy</button>` : ""}${active && mine ? `<button class="btn" data-do="retreat" ${g.canRetreat("me") ? "" : "disabled"}>Retreat (${g.cost(m)} energy)</button>` : ""}</div></div>`;
   }
-  const over = g.phase === "over" ? `<div class="sheet2 over"><div><h2>${g.winner === "me" ? "You won!" : g.winner === "draw" ? "It's a draw" : `${esc(g.foe.name)} won this time`}</h2>${g.winner === "me" ? `<p>+${PRIZE} coins</p>` : ""}${purse()}<button class="btn main" id="duel-again">Battle again</button><button class="btn" id="to-packs">Go to packs</button></div></div>` : "";
+  const over = g.phase === "over" ? `<div class="sheet2 over"><div><h2>${g.winner === "me" ? "You won!" : g.winner === "draw" ? "It's a draw" : `${esc(g.foe.name)} won this time`}</h2>${duel.learn ? `<p>${g.winner === "me" ? "You know how to battle now." : "Good practice! It gets easier."} Real battles win you ${PRIZE} coins.</p><button class="btn main" id="duel-again">Choose a real battle</button><button class="btn" id="learn">Practise again</button>` : `${g.winner === "me" ? `<p>+${PRIZE} coins</p>` : ""}${purse()}<button class="btn main" id="duel-again">Battle again</button>`}<button class="btn" id="to-packs">Go to packs</button></div></div>` : "";
   const hand = g.me.hand;
   el.innerHTML = `<div class="arena">${matArt(me.use.mat)}
     <div class="abar"><button data-do="leave">Back</button><b>${g.phase === "setup" ? "Get ready" : `Turn ${g.count}`}</b><button data-do="quit" ${g.phase === "over" ? "disabled" : ""}>Give up</button></div>
     <div class="half foe"><div class="backs" role="img" aria-label="${g.foe.name} has ${plural(g.foe.hand.length, "card")} in hand">${g.foe.hand.slice(0, 8).map(() => "<i></i>").join("")}</div>${bench("foe")}<div class="front">${edge("foe")}${mon(g.foe.active)}<div class="edge right">${pile("foe")}</div></div></div>
-    <div class="mid">${duel.flip ? coinArt(me.use.coin, "flipping") : ""}${coinsUp.length ? `<div class="flips">${coinsUp.map((e) => `<span class="${e.heads ? "h" : ""}">${coinArt(me.use.coin)}<b>${e.heads ? "Heads" : "Tails"}</b></span>`).join("")}</div>` : ""}<p class="duel-say" role="status">${esc(say)}</p></div>
+    <div class="mid">${duel.flip ? coinArt(me.use.coin, "flipping") : ""}${coinsUp.length ? `<div class="flips">${coinsUp.map((e) => `<span class="${e.heads ? "h" : ""}">${coinArt(me.use.coin)}<b>${e.heads ? "Heads" : "Tails"}</b></span>`).join("")}</div>` : ""}<p class="duel-say${duel.learn ? " coach" : ""}" role="status">${esc(say)}</p></div>
     <div class="half mine"><div class="front">${edge("me")}${mon(g.me.active)}<div class="edge right">${pile("me")}</div></div>${bench("me")}</div>
     <div class="tools"><button class="zone${mine && g.me.zone ? " can" : ""}" data-do="zone" ${mine && g.me.zone ? "" : "disabled"} aria-label="${g.me.zone ? `Attach ${esc(g.me.zone)} energy` : "No energy left this turn"}"><i class="dot" style="${g.me.zone ? `background:${TYPE[g.me.zone]}` : "background:none"}"></i><small>${g.phase === "setup" ? "" : `Next ${dot(g.me.next)}`}</small></button>
       ${g.phase === "setup" ? `<button class="end go" data-do="begin" ${g.me.active && !duel.flip ? "" : "disabled"}>Start</button>` : `<button class="end${mine ? " go" : ""}" data-do="end" ${mine ? "" : "disabled"}>${mine ? "End turn" : g.turn === "foe" ? "Their turn" : "Wait"}</button>`}</div>
@@ -1682,6 +1871,7 @@ function render() {
   if (tab === "packs") { header("Virtual packs"); renderPacks(el); return; }
   if (tab === "gear") { header("Coin shop"); renderGear(el); return; }
   if (tab === "duel") { header("Battle"); renderDuel(el); return; }
+  if (tab === "trade") { header(trade.stage === "list" ? "Virtual packs" : `Trade with ${tradeName()}`); renderTrade(el); return; }
   if (tab === "pack") { header(pack.set[1]); renderPack(el); return; }
   if (tab === "sets") { header("Look at sets"); renderSets(el); return; }
   if (tab === "set") { header(sets.open.name); renderSet(el); return; }
@@ -1738,6 +1928,7 @@ function go(t, gid = null, keep = false) {
   document.activeElement?.blur();
   if (t !== tab) wishing = prizes = false;
   if (tab === "sets") sets.scroll = scrollY;
+  if (tab === "trade" && t !== "trade" && trade.stage !== "closing") closeTrade();
   swap = null; tab = t; openGroup = t === "group" || t === "person" ? gid : null; if (t === "group" && !keep) { view = "latest"; person = "all"; }
   for (const s of document.querySelectorAll("main>section")) s.hidden = s.id !== "tab-" + t;
   $("#nav").hidden = !["groups", "group", "person", "invites", "add", "sets", "set", "mine", "shops"].includes(t);
@@ -1997,6 +2188,7 @@ document.addEventListener("click", (e) => {
   else if (d.item) viewSheet(d.by, d.item);
   else if (d.card) openCard(d.card);
   else if (d.sealed) openSealed(d.sealed);
+  else if (d.put || d.trade || d.pick !== undefined || /^t-/.test(b.id)) tradeTap(b);
   else if (d.big) showBig(b);
   else if (b.id === "big-close") $("#card-big").close();
   else if ("close" in d) dlg.close();
@@ -2012,6 +2204,7 @@ document.addEventListener("click", (e) => {
   else if (b.id === "to-gear") go("gear");
   else if (b.id === "get-daily") getDaily();
   else if (b.dataset.gear) tapGear(b.dataset.gear);
+  else if (b.id === "to-trade") { trade.shown = ""; go("trade"); }
   else if (b.id === "to-duel") { if (duel.stage !== "fight" || duel.fight?.phase === "over") duel.stage = "setup"; duel.shown = ""; go("duel"); }
   else if (b.dataset.deck) { duel.mode = b.dataset.deck; duel.shown = ""; renderDuel($("#tab-duel")); }
   else if (b.dataset.foe) { duel.foe = b.dataset.foe; duel.shown = ""; renderDuel($("#tab-duel")); }
@@ -2022,6 +2215,7 @@ document.addEventListener("click", (e) => {
   else if (b.id === "fight") startDuel(b);
   else if (b.id === "recommend") recommend(b);
   else if (b.dataset.do || b.dataset.hand || b.dataset.mon) boardTap(b);
+  else if (b.id === "learn") startLesson(b);
   else if (b.id === "duel-again") { duel.stage = "setup"; duel.shown = ""; renderDuel($("#tab-duel")); }
   else if (b.id === "tear") openPack(b);
   else if (b.id === "ten") openPack(b, 10);
@@ -2036,7 +2230,7 @@ document.addEventListener("click", (e) => {
   else if (b.id === "end-group") { const gid = openGroup; if (confirm(`Delete ${groupName(gid)} for everyone? This can't be undone. Everyone keeps their own cards.`)) busy(b, () => endGroup(gid)); }
   else if (b.dataset.who) { whose = b.dataset.who; go("person", openGroup); }
   else if (b.id === "back" && tab === "person") go("group", openGroup, true);
-  else if (b.id === "back") go({ pack: "packs", duel: "packs", gear: "home", set: "sets", group: "groups", invites: "groups", me: meFrom, paint: "cube", frames: "paint" }[tab] || "home");
+  else if (b.id === "back") tab === "trade" && trade.pick ? (trade.pick = "", renderTrade($("#tab-trade"))) : go({ pack: "packs", duel: "packs", trade: "packs", gear: "home", set: "sets", group: "groups", invites: "groups", me: meFrom, paint: "cube", frames: "paint" }[tab] || "home");
   else if (b.id === "cards") go(!session.uid ? "login" : ONLINE ? "groups" : "mine");
   else if (d.cube) { cube.n = Number(d.cube); cube.side = 2; go("paint"); }
   else if (d.side) { cube.side = Number(d.side); render(); }

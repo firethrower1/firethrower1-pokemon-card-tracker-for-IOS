@@ -333,6 +333,10 @@ try {
     add(id, `${name} (Chinese)`, "", cards.map((c) => { const m = top[c[1].slice(0, 2)], at = m < 7 ? 0.5 : (Number(c[1].slice(2)) - 1) / (m - 1); return [at < 0.4 ? "c" : at < 0.6 ? "u" : at < 0.75 ? "r" : at < 0.95 ? "d" : "s", `=zh-cn:${id}-${c[1]}`, 0]; }), 4);
   }
   if (packs.length < 80) throw new Error(`only ${packs.length} sets`);
+  try { // keep the outline of every pack photo, made by hand with edges.py
+    const old = JSON.parse((await readFile(new URL("./packs-data.js", import.meta.url), "utf8")).replace(/^[^{]*/, "").replace(/;\s*$/, "")), cuts = new Map(old.sets.filter((s) => s[4]?.cut).map((s) => [s[4].pack, s[4].cut]));
+    for (const s of packs) if (cuts.has(s[4].pack)) s[4].cut = cuts.get(s[4].pack);
+  } catch (e) { console.log("No pack outlines: " + e.message); }
   await writeFile(new URL("./packs-data.js", import.meta.url), "window.PACKS = " + JSON.stringify({ updated: new Date().toISOString(), sets: packs }) + ";\n");
   if (process.env.GITHUB_ACTIONS) (await import("node:child_process")).execFileSync("git", ["add", "packs-data.js"], { cwd: new URL(".", import.meta.url) });
   console.log(`Virtual packs: ${packs.length} sets.`);

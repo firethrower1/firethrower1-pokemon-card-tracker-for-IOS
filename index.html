@@ -133,7 +133,7 @@ label>select,label>input{margin-top:4px;font-weight:400}
 .godly{margin-top:16px;padding:14px;border-radius:16px;text-align:center;font-size:26px;color:#17203a;background:linear-gradient(100deg,#ffd76a,#ffb3d9,#c7b3ff,#a4e6ff,#ffe9a0);animation:pop .6s ease-out}.godly small{display:block;font-size:17px}@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}}
 .purse{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:100%;margin:14px auto 8px;padding:7px 16px 7px 10px;border-radius:99px;background:var(--sheet);box-shadow:var(--lift);font-size:15px;font-variant-numeric:tabular-nums}.purse i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b0,#f4c430 45%,#c98a0c);box-shadow:inset 0 0 0 2px #b97b08}
 .foes{display:flex;gap:10px;overflow-x:auto;padding:10px 0}.foes button{flex:none;width:96px;padding:12px 6px 10px;border-radius:20px;background:var(--sheet);box-shadow:var(--lift);display:grid;justify-items:center;gap:6px;border:2px solid transparent}.foes b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
-.foes [aria-pressed=true]{border-color:var(--blue)}#team [aria-pressed=true] .pic,#t-all [aria-pressed=true] .pic{box-shadow:0 0 0 4px var(--blue)}
+.foes [aria-pressed=true]{border-color:var(--blue)}#team [aria-pressed=true] .pic,#album-grid [aria-pressed=true] .pic,#t-all [aria-pressed=true] .pic{box-shadow:0 0 0 4px var(--blue)}
 .small{display:block;font-size:14px;font-weight:400}.btn:has(.small){display:block}#team .qty{right:4px;top:4px}
 .duel-say{margin:0;padding:8px 12px;color:var(--ink);font-size:15px;min-height:40px;border-radius:14px;background:var(--sheet);font-weight:600;text-align:center}.duel-say.coach{border:3px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--foil) border-box;font-size:15px;line-height:20px;padding:8px 14px;max-width:340px}.moves .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}.moves .btn span{font-size:14px;font-weight:400}
 .arena{position:fixed;inset:0;z-index:30;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto 1fr auto auto;gap:4px;overflow:hidden;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));color:#fff;--big:19dvh;--small:9.4dvh;--hand:11.5dvh;
@@ -361,7 +361,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const local = read("dex-local", { rates: { EUR: 1.19, USD: 1.28 }, ratesAt: 0, prices: {} });
 let session = ONLINE ? read("dex-session", {}) : { uid: "solo", name: "You" };
 let me, chats;
-function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); me.wish ??= {}; me.got ??= {}; me.vc ??= {}; me.duel ??= { w: 0, l: 0, t: 0 }; me.duel.e ??= 0; me.duel.s ??= 0; me.gear ??= {}; me.trades ??= {}; me.use ??= { t: 0 }; me.daily ??= { d: 0, n: 0 }; chats = read("dex-chats-" + session.uid, {}); }
+function loadUser() { me = read("dex-me-" + session.uid, { cards: {}, groups: {} }); me.wish ??= {}; me.got ??= {}; me.vc ??= {}; me.duel ??= { w: 0, l: 0, t: 0 }; me.duel.e ??= 0; me.duel.s ??= 0; me.gear ??= {}; me.trades ??= {}; me.albums ??= {}; me.use ??= { t: 0 }; me.daily ??= { d: 0, n: 0 }; chats = read("dex-chats-" + session.uid, {}); }
 loadUser(); if (ONLINE && session.uid) navigator.storage?.persist?.().catch(() => {});
 function save() {
   if (!session.uid) return;
@@ -386,7 +386,7 @@ function groupCards(gid) {
 }
 const groupPeople = (gid) => Object.entries({ [session.uid]: { name: session.name, joined: 0 }, ...chats[gid]?.members })
   .map(([id, m]) => ({ id, name: String(m.name), joined: m.joined, pic: id === session.uid ? me.profile?.pic : m.pic,
-    got: id === session.uid ? Object.keys(me.got) : String(m.got || "").split(","), vcb: String(m.vcb || ""),
+    got: id === session.uid ? Object.keys(me.got) : String(m.got || "").split(","), vcb: String(m.vcb || ""), albums: id === session.uid ? myAlbums() : Object.entries(m.alb || {}).filter(([, a]) => typeof a?.name === "string").map(([k, a]) => ({ mons: "", ids: "", ...a, id: k })),
     wish: (id === session.uid ? myWish() : Object.values(m.wish || {}).filter((i) => typeof i?.name === "string")).map((i) => ({ ...i, by: id })) }));
 const groupName = (gid) => chats[gid]?.name || me.groups[gid]?.name || "Group";
 
@@ -526,6 +526,7 @@ function mergeMine(remote) {
   if (remote?.daily?.d > me.daily.d) me.daily = remote.daily;
   Object.assign(me.gear, remote?.gear); if (remote?.use?.t > me.use.t) me.use = remote.use;
   if (remote?.starter && (!me.starter || remote.starter.t < me.starter.t)) me.starter = remote.starter; // the first one you opened counts
+  for (const [id, r] of Object.entries(remote?.albums || {})) if (r?.updated && !(me.albums[id]?.updated >= r.updated)) me.albums[id] = r;
   tidyWish();
   me.shops = remote?.shops || {};
   if (remote?.profile?.updated > (me.profile?.updated || 0)) me.profile = remote.profile;
@@ -546,6 +547,7 @@ function sync() {
         const o = remote[box]?.[id];
         if (!o || r.updated > o.updated || (r.priced || 0) > (o.priced || 0)) patch[`${box}/${id}`] = r;
       }
+      for (const [id, r] of Object.entries(me.albums)) if (!(remote.albums?.[id]?.updated >= r.updated)) patch["albums/" + id] = r;
       for (const [id, at] of Object.entries(me.got)) if (!remote.got?.[id]) patch["got/" + id] = at;
       for (const [id, v] of Object.entries(me.vc)) if (!(remote.vc?.[id]?.n >= v.n) || [...(v.f || "")].some((f) => !(remote.vc[id].f || "").includes(f)) || Object.entries(v.x || {}).some(([f, c]) => c > (remote.vc[id].x?.[f] || 0))) patch["vc/" + id] = v;
       for (const [k, n] of Object.entries(me.trades)) if (n > (remote.trades?.[k] || 0)) patch["trades/" + k] = n;
@@ -592,8 +594,8 @@ async function syncGroup(gid, uid0) {
   const seat = chats[gid].members[uid0], myPic = me.profile?.pic || null;
   const got = Object.keys(me.got).sort().join(","), vcb = window.PACKS ? bestVc().join(",") : seat.vcb || "";
   // Your wishlist and achievements sit beside your name and picture, so everyone in the group can see it
-  const wish = Object.fromEntries(myWish().map((i) => [i.id, wire(i)])), flat = (w) => JSON.stringify(sorted(w || {}).map(([k, i]) => [k, sorted(i)]));
-  if ((seat.pic || null) !== myPic || flat(seat.wish) !== flat(wish) || (seat.got || "") !== got || (seat.vcb || "") !== vcb) { for (const [k, v] of Object.entries({ name: session.name, pic: myPic, wish, got: got || null, vcb: vcb || null })) patch[`members/${uid0}/${k}`] = v; } // one by one, because trades are kept there too
+  const alb = Object.fromEntries(myAlbums().map(({ id, name, mons, ids }) => [id, { name, mons, ids }])), wish = Object.fromEntries(myWish().map((i) => [i.id, wire(i)])), flat = (w) => JSON.stringify(sorted(w || {}).map(([k, i]) => [k, sorted(i)]));
+  if ((seat.pic || null) !== myPic || flat(seat.wish) !== flat(wish) || (seat.got || "") !== got || (seat.vcb || "") !== vcb || flat(seat.alb) !== flat(alb)) { for (const [k, v] of Object.entries({ name: session.name, pic: myPic, wish, alb, got: got || null, vcb: vcb || null })) patch[`members/${uid0}/${k}`] = v; } // one by one, because trades are kept there too
   for (const [k, d] of Object.entries(seat.deals || {})) if (d.at < Date.now() - 30 * 864e5) patch[`members/${uid0}/deals/${k}`] = null;
   if (Object.keys(patch).length) {
     patch.stamp = Date.now();
@@ -1278,7 +1280,7 @@ async function getDaily() {
   } catch { toast("Couldn't get your coins. Check your internet and try again."); } finally { packs.claiming = false; show(); }
 }
 const packSwitch = (at) => `<div class="seg"><button data-vc="0" aria-pressed="${!at && !packs.mine}">Packs</button><button data-vc="1" aria-pressed="${!at && packs.mine}">Cards</button><button id="to-trade" aria-pressed="${at === "trade"}">Trade</button><button id="to-duel">Battle</button><button id="to-gear" aria-pressed="${at === "shop"}">Shop</button></div>${purse()}`;
-const vcSig = () => coins() + Object.entries(me.vc).map(([k, v]) => k + seen(v)).join() + packs.sort;
+const vcSig = () => coins() + Object.entries(me.vc).map(([k, v]) => k + seen(v)).join() + packs.sort + album + JSON.stringify(myAlbums());
 let vcShown = "";
 function renderPacks(el) {
   if (!window.PACKS) { el.innerHTML = `<p class="empty">The file packs-data.js is missing. Put it next to index.html.</p>`; return; }
@@ -1294,14 +1296,15 @@ function fillPacks() {
 async function renderVc(el) {
   const sig = vcSig(), all = Object.entries(me.vc).flatMap(([k, v]) => [...seen(v)].map((f) => ({ id: vcId(k), t: v.t, f: f === "-" ? "" : f }))); vcShown = sig;
   const total = all.length;
-  el.innerHTML = packSwitch() + (total ? `<h2 id="vc">${plural(total, "virtual card")}</h2><p class="soft">You keep one of each. Reverse holos count as their own card.</p>
+  el.innerHTML = packSwitch() + (total ? `<h2 id="vc">${plural(total, "virtual card")}</h2><p class="soft">You keep one of each. Reverse holos count as their own card.</p><div id="vc-albums"></div>
     <label>Sort by<select id="vc-sort"><option value="new">Newest first</option><option value="rare">Rarest first</option></select></label><div class="grid"><p class="soft">Getting your cards…</p></div>` : `<div class="empty" id="vc"><h2>No virtual cards yet</h2><p class="soft" style="margin-top:6px">Open a pack and everything in it lands here.</p><button class="btn main" data-vc="0">Look at packs</button></div>`);
   if (!total) return;
   $("#vc-sort").value = packs.sort; $("#vc-sort").onchange = (e) => { packs.sort = e.target.value; renderVc(el); };
   try {
     const by = await vcBook(), kinds = vcKinds(); if (vcShown !== sig || !$("#vc-sort")) return;
-    const list = all.map((v) => ({ ...v, c: by.get(v.id), k: kinds.get(v.id) || "c" })).filter((v) => v.c).sort((a, b) => packs.sort === "rare" ? vcRank(b.k, b.f) - vcRank(a.k, a.f) || b.t - a.t : b.t - a.t || vcRank(b.k, b.f) - vcRank(a.k, a.f));
-    const box = $(".grid", el); box.innerHTML = ""; showAll(box, list, (v) => vcSlot(v.c, v.k, 1, false, v.f || (isHolo(v.id, v.k) ? "H" : "")));
+    const every = all.map((v) => ({ ...v, c: by.get(v.id), k: kinds.get(v.id) || "c", i: vcItem(v.id, by) })).filter((v) => v.c); $("#vc-albums").innerHTML = albumRow(myAlbums(), (test) => every.filter((v) => test(v.i)).length, true);
+    const one = me.albums[album], list = every.filter(one ? ((test) => (v) => test(v.i))(albumTest(one)) : () => true).sort((a, b) => packs.sort === "rare" ? vcRank(b.k, b.f) - vcRank(a.k, a.f) || b.t - a.t : b.t - a.t || vcRank(b.k, b.f) - vcRank(a.k, a.f));
+    const box = $(".grid", el); box.innerHTML = list.length ? "" : `<p class="soft">Nothing here yet.</p>`; if (list.length) showAll(box, list, (v) => vcSlot(v.c, v.k, 1, false, v.f || (isHolo(v.id, v.k) ? "H" : "")));
   } catch { if ($(".grid", el)) $(".grid", el).innerHTML = `<p class="soft">Couldn't reach the card list. Check your internet and try again.</p>`; }
 }
 const PROMOS = { "mep-082": 706135, "mep-083": 706129, "mep-084": 706137, "mep-085": 706133 }; // the special card in each starter deck, and its picture
@@ -1810,6 +1813,46 @@ function inviteSheet(gid) {
 }
 
 /* ---------- screens ---------- */
+/* ---------- collections you make yourself ----------
+   A name, the Pokemon that go in by themselves, and any cards you added by hand. The same one works for your real and virtual cards. */
+const myAlbums = () => Object.values(me.albums).filter((a) => !a.deleted).sort((a, b) => a.name.localeCompare(b.name));
+let album = ""; // the one you're looking at, or "" for everything
+const bare = (s) => " " + plain(s).replace(/[^a-z0-9]+/g, " ").trim() + " ";
+function albumTest(a) { // what belongs in it
+  const words = String(a.mons || "").split(/[,;\n&]|\band\b/i).map((w) => bare(w)).filter((w) => w.trim()), ids = new Set(String(a.ids || "").split(",").filter(Boolean));
+  const nums = new Set(words.map((w) => dexNames.find(([x]) => x === flatName(w))?.[1]).filter(Boolean)); // finds them in other languages too
+  const auto = (i) => { const n = bare(i.name); return words.some((w) => n.includes(w)) || nums.size > 0 && nums.has(dexOf(i)); };
+  return Object.assign((i) => ids.has(i.ref) || auto(i), { auto, ids });
+}
+function albumRow(albums, count, mine) { // the buttons over your cards
+  if (!albums.some((a) => a.id === album)) album = ""; if (!mine && !albums.length) return "";
+  const cur = albums.find((a) => a.id === album);
+  return `<div class="chips"><button class="chip" data-album="" aria-pressed="${!album}">All cards</button>${albums.map((a) => `<button class="chip" data-album="${esc(a.id)}" aria-pressed="${a.id === album}">${esc(a.name)}<small>${plural(count(albumTest(a)), "card")}</small></button>`).join("")}${mine ? `<button class="chip" id="album-new">+ New collection</button>` : ""}</div>${cur && mine ? `<div class="row"><button class="btn" id="album-pick">Choose cards</button><button class="btn" id="album-edit">Edit collection</button></div>` : ""}`;
+}
+const countReal = (list) => (test) => cardCount(list.filter(test), "card") + cardCount(list.filter(test), "sealed");
+const vcItem = (id, by) => ({ kind: "card", ref: id, name: by.get(id)?.name || "" });
+async function albumSheet(a) { // make one, or change it
+  const has = tab === "packs" ? await vcBook().then((by) => vcOwn().map((k) => vcItem(vcId(k), by)), () => []) : myCards();
+  show(`<h2>${a ? "Edit collection" : "New collection"}</h2><form id="album-form"><label>Name<input name="name" maxlength="40" autocomplete="off" placeholder="Mew and Mewtwo" value="${esc(a?.name || "")}"></label><label>Which Pokémon?<input name="mons" maxlength="300" autocomplete="off" autocapitalize="words" placeholder="Mew, Mewtwo" value="${esc(a?.mons || "")}"></label><p class="soft" id="album-count" role="status"></p><button class="btn main">${a ? "Save" : "Make collection"}</button></form>${a ? `<button class="btn bad" id="album-gone">Delete this collection</button>` : ""}${closeBtn()}`);
+  const f = $("#album-form"), say = () => { const mons = f.mons.value.trim(), n = has.filter(albumTest({ mons, ids: a?.ids })).length; $("#album-count").textContent = mons ? `${plural(n, "card")} of yours ${n === 1 ? "goes" : "go"} in. New ones are added by themselves.` : "Put commas between them. All their cards go in by themselves. Leave it empty to choose cards by hand."; };
+  f.oninput = say; say();
+  f.onsubmit = (e) => { e.preventDefault(); const name = f.name.value.trim() || f.mons.value.trim(); if (!name) return toast("Give it a name first"); const id = a?.id || uid(); me.albums[id] = { ids: "", ...a, id, name: name.slice(0, 40), mons: f.mons.value.trim() }; album = id; dlg.close(); vcShown = ""; touch(me.albums[id]); };
+  if (a) $("#album-gone").onclick = () => { if (confirm(`Delete ${a.name}? Your cards stay where they are.`)) { album = ""; dlg.close(); vcShown = ""; Object.assign(a, { deleted: true }); touch(a); } };
+}
+async function albumPick(a) { // cards added by hand
+  const by = tab === "packs" ? await vcBook().catch(() => null) : null; if (tab === "packs" && !by) return toast("Couldn't reach the card list. Check your internet and try again.");
+  const all = by ? vcOwn().map(vcId).filter((id) => by.has(id)).map((id) => ({ ...vcItem(id, by), img: cardImg(by.get(id)) })) : [...new Map(myCards().map((i) => [i.ref, i])).values()]; all.sort((x, y) => x.name.localeCompare(y.name));
+  show(`<h2>Choose cards</h2><p class="soft">Tap a card to put it in ${esc(a.name)}, or to take it out.</p><label>Search<input id="album-q" type="search" autocomplete="off" autocorrect="off" spellcheck="false"></label><button class="btn main" data-close>Done</button><div class="grid" id="album-grid"></div>`);
+  const fill = () => { const words = plain($("#album-q").value).split(/\s+/).filter(Boolean), test = albumTest(a), box = $("#album-grid"), list = all.filter((i) => words.every((w) => plain(i.name).includes(w))); box.innerHTML = list.length ? "" : `<p class="soft">No cards match that.</p>`;
+    if (list.length) showAll(box, list, (i) => { const auto = test.auto(i); return `<button class="slot" data-into="${esc(i.ref)}" aria-pressed="${auto || a.ids.split(",").includes(i.ref)}" ${auto ? "disabled" : ""}>${pic(i.img, i.name, i.kind === "sealed", auto ? `<i class="fresh">Added</i>` : "")}<b>${esc(i.name)}</b></button>`; }); };
+  $("#album-q").oninput = fill; fill();
+}
+function albumTap(b) {
+  const a = me.albums[album];
+  if (b.dataset.album !== undefined) { album = b.dataset.album; vcShown = ""; b.blur(); render(); }
+  else if (b.id === "album-new") albumSheet(); else if (b.id === "album-edit") albumSheet(a); else if (b.id === "album-pick") albumPick(a);
+  else if (b.dataset.into) { const l = a.ids.split(",").filter(Boolean), r = b.dataset.into, had = l.includes(r); a.ids = (had ? l.filter((x) => x !== r) : [...l, r]).join(","); b.setAttribute("aria-pressed", !had); vcShown = ""; touch(a); }
+}
 let wishing = false; // looking at a wishlist, not a collection
 let prizes = false; // looking at achievements
 const wishSwitch = () => `<div class="seg"><button data-wishing="" aria-pressed="${!wishing && !prizes}">Collection</button><button data-wishing="1" aria-pressed="${wishing}">Wishlist</button><button data-wishing="2" aria-pressed="${prizes}">Achievements</button></div>`;
@@ -1855,10 +1898,12 @@ function render() {
   if (tab === "cube") { header("Rubik's cube solver"); renderCubeMenu(el); return; }
   if (tab === "paint") { header(`${cube.n}x${cube.n} cube`); renderPaint(el); return; }
   if (tab === "frames") { header(`${cube.n}x${cube.n} solution`); renderFrames(el); return; }
+  if (!myAlbums().some((a) => a.id === album) && tab === "mine") album = "";
+  const inIt = tab === "mine" && album && !wishing && !prizes ? me.albums[album] : null, shownCards = inIt ? myCards().filter(albumTest(inIt)) : myCards();
   const looking = tab === "mine" && wishing, word = tab === "mine" && prizes ? "achievements" : looking ? "wishlist" : "collection";
-  if (tab === "add" || tab === "mine") header(session.name === "You" ? "My " + word : `${session.name}'s ${word}`, looking ? myWish() : myCards(), "Settings", myCards());
+  if (tab === "add" || tab === "mine") header(inIt ? inIt.name : session.name === "You" ? "My " + word : `${session.name}'s ${word}`, looking ? myWish() : shownCards, "Settings", myCards());
   if (tab === "mine") el.innerHTML = wishSwitch() + (prizes ? achievements(Object.keys(me.got), true) : looking ? myWish().length ? gallery(myWish(), true)
-    : `<div class="empty"><h2>Your wishlist is empty</h2><p class="soft" style="margin-top:6px">Tap any card you don't have, then “Add to my wishlist”. Everyone in your groups can see it.</p><button class="btn main" data-tab="add">Find a card</button></div>` : myCards().length ? gallery(myCards())
+    : `<div class="empty"><h2>Your wishlist is empty</h2><p class="soft" style="margin-top:6px">Tap any card you don't have, then “Add to my wishlist”. Everyone in your groups can see it.</p><button class="btn main" data-tab="add">Find a card</button></div>` : myCards().length ? albumRow(myAlbums(), countReal(myCards()), true) + gallery(shownCards)
     : `<div class="empty"><h2>No cards yet</h2><p class="soft" style="margin-top:6px">Grab a card and type in the number from the bottom corner.</p><button class="btn main" data-tab="add">Add a card</button></div>`);
   if (tab === "me") {
     header("Settings");
@@ -1895,9 +1940,9 @@ function render() {
   }
   if (tab === "person") { // everything one person in the group has
     const p = groupPeople(openGroup).find((x) => x.id === whose); if (!p) { view = "people"; go("group", openGroup, true); return; }
-    const theirs = groupCards(openGroup).filter((i) => i.by === whose), list = wishing ? p.wish : theirs;
-    header(`${p.name}'s ${prizes ? "achievements" : wishing ? "wishlist" : "collection"}`, list, "", theirs);
-    el.innerHTML = wishSwitch() + (prizes ? achievements(p.got, whose === session.uid) : list.length ? gallery(list, wishing) : wishing ? `<div class="empty"><h2>Nothing on their wishlist</h2><p class="soft" style="margin-top:6px">When ${esc(p.name)} wants a card, it shows up here.</p></div>` : `<div class="empty"><h2>No cards yet</h2><p class="soft" style="margin-top:6px">When ${esc(p.name)} adds a card, it shows up here.</p></div>`);
+    const theirs = groupCards(openGroup).filter((i) => i.by === whose), row = albumRow(p.albums, countReal(theirs), whose === session.uid), one = !wishing && !prizes && p.albums.find((a) => a.id === album), list = wishing ? p.wish : one ? theirs.filter(albumTest(one)) : theirs;
+    header(one ? `${p.name}: ${one.name}` : `${p.name}'s ${prizes ? "achievements" : wishing ? "wishlist" : "collection"}`, list, "", theirs);
+    el.innerHTML = wishSwitch() + (prizes ? achievements(p.got, whose === session.uid) : list.length || one ? (wishing ? "" : row) + gallery(list, wishing) : wishing ? `<div class="empty"><h2>Nothing on their wishlist</h2><p class="soft" style="margin-top:6px">When ${esc(p.name)} wants a card, it shows up here.</p></div>` : `<div class="empty"><h2>No cards yet</h2><p class="soft" style="margin-top:6px">When ${esc(p.name)} adds a card, it shows up here.</p></div>`);
   }
   if (tab === "group") {
     const all = groupCards(openGroup), people = groupPeople(openGroup), g = chats[openGroup] || {};
@@ -1926,7 +1971,7 @@ function render() {
 }
 function go(t, gid = null, keep = false) {
   document.activeElement?.blur();
-  if (t !== tab) wishing = prizes = false;
+  if (t !== tab) { wishing = prizes = false; album = ""; }
   if (tab === "sets") sets.scroll = scrollY;
   if (tab === "trade" && t !== "trade" && trade.stage !== "closing") closeTrade();
   swap = null; tab = t; openGroup = t === "group" || t === "person" ? gid : null; if (t === "group" && !keep) { view = "latest"; person = "all"; }
@@ -2189,6 +2234,7 @@ document.addEventListener("click", (e) => {
   else if (d.card) openCard(d.card);
   else if (d.sealed) openSealed(d.sealed);
   else if (d.put || d.trade || d.pick !== undefined || /^t-/.test(b.id)) tradeTap(b);
+  else if (d.album !== undefined || d.into || /^album-(new|edit|pick)$/.test(b.id)) albumTap(b);
   else if (d.big) showBig(b);
   else if (b.id === "big-close") $("#card-big").close();
   else if ("close" in d) dlg.close();

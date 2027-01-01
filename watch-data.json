@@ -4,13 +4,16 @@
    "id": "s1",
    "name": "Indigo League",
    "note": "Season 1",
-   "list": "PLRcHmntfmJ8CnSmj4C284-a1euH518aQa"
+   "list": "PLRcHmntfmJ8CnSmj4C284-a1euH518aQa",
+   "netflix": "https://www.netflix.com/gb/title/70297439",
+   "iplayer": true
   },
   {
    "id": "s2",
    "name": "Adventures in the Orange Islands",
    "note": "Season 2",
-   "list": "PLRcHmntfmJ8AtnKq7EHNIQBUNTs85bqwS"
+   "list": "PLRcHmntfmJ8AtnKq7EHNIQBUNTs85bqwS",
+   "iplayer": true
   },
   {
    "id": "s3",
@@ -58,19 +61,22 @@
    "id": "s10",
    "name": "Diamond and Pearl",
    "note": "Season 10",
-   "list": "PLJCkfNkMHldU"
+   "list": "PLJCkfNkMHldU",
+   "iplayer": true
   },
   {
    "id": "s11",
    "name": "DP Battle Dimension",
    "note": "Season 11",
-   "list": "PLcVo6_-BE45A"
+   "list": "PLcVo6_-BE45A",
+   "iplayer": true
   },
   {
    "id": "s12",
    "name": "DP Galactic Battles",
    "note": "Season 12",
-   "list": "PLM8e2fVSXCbM"
+   "list": "PLM8e2fVSXCbM",
+   "iplayer": true
   },
   {
    "id": "s13",
@@ -168,6 +174,12 @@
    "name": "Generations",
    "note": "Short episodes",
    "list": "PLQWzKIaERirwv9M89dxN3bNLY0PyuChOU"
+  },
+  {
+   "id": "x3",
+   "name": "Pokémon Concierge",
+   "note": "Made with real models",
+   "netflix": "https://www.netflix.com/search?q=Pok%C3%A9mon%20Concierge"
   }
  ],
  "films": [
@@ -284,17 +296,20 @@
   {
    "id": "f23",
    "name": "Mewtwo Strikes Back: Evolution",
-   "note": "2019"
+   "note": "2019",
+   "netflix": "https://www.netflix.com/gb/title/81223075"
   },
   {
    "id": "f24",
    "name": "Secrets of the Jungle",
-   "note": "2020"
+   "note": "2020",
+   "netflix": "https://www.netflix.com/search?q=Pok%C3%A9mon%20Secrets%20of%20the%20Jungle"
   },
   {
    "id": "f25",
    "name": "The Arceus Chronicles",
-   "note": "2022"
+   "note": "2022",
+   "netflix": "https://www.netflix.com/gb/title/81605060"
   }
  ]
 }

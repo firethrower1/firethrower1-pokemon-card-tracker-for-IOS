@@ -1927,7 +1927,7 @@ const FULL = "xisg"; // kinds of card where the painting fills the whole card
 function paintBack() {
   const box = $("#art"), on = !!back && tab !== "duel"; box.hidden = !on; document.body.classList.toggle("art", on); document.body.classList.toggle("at-home", tab === "home"); if (!on) return;
   const far = $(".far", box), near = $(".near", box), W = innerWidth, H = innerHeight, z = back.z || 1; $("i", box).parentNode.style.setProperty("--veil", 1 - (back.strong ?? .32));
-  const src = back.photo || safeImg(back.img), small = back.photo || safeImg(back.img.replace("/high.webp", "/low.webp")); if (!src) { box.hidden = true; return; }
+  const src = back.photo || safeImg(back.img), small = back.photo || safeImg(back.img.replace("/high.webp", "/low.webp").replace("_in_1000x1000.jpg", "_200w.jpg")); if (!src) { box.hidden = true; return; }
   if (far.dataset.of !== small.slice(-80)) { far.src = small; near.src = src; far.dataset.of = small.slice(-80); }
   if (back.photo) { const r = back.ratio || 1, h = Math.max(H, W / r) * z, w = h * r; near.style.cssText = `width:${w}px;height:${h}px;left:${(W - w) / 2 + back.x * W}px;top:${(H - h) / 2 + back.y * H}px`; return; }
   const w = Math.min(W, H * .75) * (back.full ? 1.5 : 1.62) * z, h = w * 88 / 63, top = back.full ? .158 : .115, end = back.full ? .545 : .47, side = back.full ? 4 : 8;
@@ -1936,21 +1936,20 @@ function paintBack() {
 }
 addEventListener("resize", () => paintBack());
 function setBack(b) { const old = back; back = b; try { b ? localStorage.setItem("dex-back", JSON.stringify(b)) : localStorage.removeItem("dex-back"); } catch { back = old; toast("There isn't enough room on this device for that picture"); return false; } paintBack(); render(); return true; }
-const backPanel = () => `<div class="panel"><h2>Background</h2><p class="soft" style="margin-top:4px">${back ? back.photo ? "Your own photo." : `${esc(back.name)}${back.by ? `, painted by ${esc(back.by)}` : ""}.` : "Use the art from any real card, or your own photo. Only you see it."}</p>
+const backPanel = () => `<div class="panel"><h2>Background</h2><p class="soft" style="margin-top:4px">${back ? back.photo ? "Your own photo." : `${esc(back.name)}${back.by ? `, painted by ${esc(back.by)}` : ""}.` : "Use the art from a card in your real collection, or your own photo. Only you see it."}</p>
   <button class="btn main" data-back="pick">Choose card art</button><label class="btn" style="cursor:pointer">Use my own photo<input type="file" id="back-photo" accept="image/*" hidden></label>${back ? `<button class="btn" data-back="adjust">Move and adjust</button><button class="btn" data-back="none">Remove background</button>` : ""}</div>`;
-async function pickBack() {
-  show(`<h2>Choose card art</h2><p class="soft">Your own cards come first. Search to find any other card.</p><label>Search<input id="back-q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Umbreon"></label><div class="grid" id="back-grid"><p class="soft">Getting the cards…</p></div>${closeBtn()}`);
-  try {
-    const by = await vcBook(), kinds = vcKinds(), mine = new Set([...vcOwn().map(vcId), ...myCards().map((i) => i.ref)]); if (!$("#back-grid")) return;
-    const r = (c) => RANKS.indexOf(kinds.get(c.id) || "c"), all = [...by.values()].filter((c) => /^https:\/\/assets\.tcgdex\.net\//.test(cardImg(c))).sort((a, b) => mine.has(b.id) - mine.has(a.id) || r(b) - r(a));
-    const fill = () => { const words = plain($("#back-q").value).split(/\s+/).filter(Boolean), some = all.filter((c) => words.every((w) => plain(c.name).includes(w))), box = $("#back-grid"); box.innerHTML = some.length ? "" : `<p class="soft">No cards match that.</p>`; if (some.length) showAll(box, some, (c) => `<button class="slot" data-back="use" data-id="${esc(c.id)}">${pic(cardImg(c), c.name)}<b>${esc(c.name)}</b></button>`); };
-    $("#back-q").oninput = fill; fill();
-  } catch { if ($("#back-grid")) $("#back-grid").innerHTML = `<p class="soft">Couldn't reach the card list. Check your internet and try again.</p>`; }
+const backCards = () => [...new Map(myCards().filter((i) => i.kind === "card" && safeImg(i.img) && !i.img.startsWith(ART)).map((i) => [i.ref, i])).values()].sort(SORTS.value); // from your real collection, never the virtual one
+function pickBack() {
+  const all = backCards();
+  if (!all.length) { show(`<h2>Choose card art</h2><p class="soft" style="margin-top:6px">Backgrounds come from your real collection, and there aren't any cards with pictures in it yet. Add one first.</p><button class="btn main" id="back-add">Add a card</button>${closeBtn()}`); $("#back-add").onclick = () => { dlg.close(); go(ONLINE && !session.uid ? "login" : "add"); }; return; }
+  show(`<h2>Choose card art</h2><p class="soft">These are the cards in your real collection.</p><label>Search<input id="back-q" type="search" autocomplete="off" autocorrect="off" spellcheck="false"></label><div class="grid" id="back-grid"></div>${closeBtn()}`);
+  const fill = () => { const words = plain($("#back-q").value).split(/\s+/).filter(Boolean), some = all.filter((c) => words.every((w) => plain(c.name).includes(w))), box = $("#back-grid"); box.innerHTML = some.length ? "" : `<p class="soft">No cards match that.</p>`; if (some.length) showAll(box, some, (c) => `<button class="slot" data-back="use" data-id="${esc(c.ref)}">${pic(c.img, c.name)}<b>${esc(c.name)}</b></button>`); };
+  $("#back-q").oninput = fill; fill();
 }
 async function useBack(id) {
-  const c = (await vcBook()).get(id); if (!c) return; dlg.close();
-  setBack({ id, name: c.name, img: cardImg(c).replace("/low.webp", "/high.webp"), full: FULL.includes(vcKinds().get(id) || "c"), x: 0, y: 0, z: 1, strong: .32 }); adjustBack();
-  try { const by = (await json(`${API}/cards/${encodeURIComponent(rawId(id))}`)).illustrator; if (by && back?.id === id) setBack({ ...back, by: String(by).slice(0, 60) }); if ($("#back-by") && by) $("#back-by").textContent = `Painted by ${by}`; } catch {}
+  const c = backCards().find((x) => x.ref === id); if (!c) return; dlg.close(); const kinds = window.PACKS ? vcKinds() : new Map();
+  setBack({ id, name: c.name, img: c.img.replace("/low.webp", "/high.webp").replace("_200w.jpg", "_in_1000x1000.jpg"), full: FULL.includes(kinds.get(id) || kinds.get(rawId(id)) || "c"), x: 0, y: 0, z: 1, strong: .32 }); adjustBack();
+  try { const by = (await json(`${API}/cards/${encodeURIComponent(rawId(id))}`)).illustrator; if (by && back?.id === id) { setBack({ ...back, by: String(by).slice(0, 60) }); if ($("#back-by")) $("#back-by").textContent = `Painted by ${by}`; } } catch {}
 }
 async function useBackPhoto(file) {
   try {

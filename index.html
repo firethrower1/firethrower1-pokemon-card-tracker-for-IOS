@@ -31,7 +31,7 @@ body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 Rubik,ui-ro
   padding-bottom:calc(84px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
 main,.foil-in{max-width:1000px;margin:auto;padding:0 16px}
 #art{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--page)}#art img{position:absolute;display:block}#art .far{inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(34px) saturate(1.15)}#art i{position:absolute;inset:0;background:var(--page);opacity:var(--veil,.5);transition:opacity .3s}
-body.art header{background:var(--page)}label.btn{font-size:16px}body.art .home{margin-top:min(52vw,26dvh)}body.art.at-home #art i{opacity:calc(var(--veil,.5)*.25)}
+body.art header{background:var(--page)}label.btn{font-size:16px}body.art .home{margin-top:min(78vw,34dvh)}body.art.at-home #art i{opacity:calc(var(--veil,.5)*.25)}
 @supports (color:color-mix(in srgb,red,blue)){body.art{--clear:color-mix(in srgb,var(--soft) 35%,var(--ink));--glass:color-mix(in srgb,var(--sheet) 84%,transparent);--glass2:color-mix(in srgb,var(--sleeve) 88%,transparent)}body.art main{--sheet:var(--glass);--sleeve:var(--glass2);--lift:none;--soft:var(--clear)}}
 body.adjusting header,body.adjusting main,body.adjusting nav{visibility:hidden}body.adjusting #art{z-index:5;pointer-events:auto;touch-action:none}#adjust{position:fixed;inset:auto 0 0;z-index:6;max-width:560px;margin:auto;background:var(--sheet);border-radius:26px 26px 0 0;padding:16px 20px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px #0005}#adjust input{width:100%;padding:0;margin:4px 0 0;accent-color:var(--blue);min-height:34px}#adjust label{margin-top:8px}
 button,input,select{font:inherit;color:inherit}
@@ -1921,18 +1921,16 @@ document.addEventListener("click", (e) => {
 
 /* ---------- screens ---------- */
 /* ---------- your own background ----------
-   Art from a real card, cropped to just the painting so none of the card's writing shows, or your own photo. It stays on this device. */
+   A whole card from your real collection, or your own photo. It stays on this device. */
 let back = (() => { try { return JSON.parse(localStorage.getItem("dex-back")); } catch { return null; } })();
-const FULL = "xisg"; // kinds of card where the painting fills the whole card
 function paintBack() {
   const box = $("#art"), on = !!back && tab !== "duel"; box.hidden = !on; document.body.classList.toggle("art", on); document.body.classList.toggle("at-home", tab === "home"); if (!on) return;
   const far = $(".far", box), near = $(".near", box), W = innerWidth, H = innerHeight, z = back.z || 1; $("i", box).parentNode.style.setProperty("--veil", 1 - (back.strong ?? .32));
   const src = back.photo || safeImg(back.img), small = back.photo || safeImg(back.img.replace("/high.webp", "/low.webp").replace("_in_1000x1000.jpg", "_200w.jpg")); if (!src) { box.hidden = true; return; }
   if (far.dataset.of !== small.slice(-80)) { far.src = small; near.src = src; far.dataset.of = small.slice(-80); }
   if (back.photo) { const r = back.ratio || 1, h = Math.max(H, W / r) * z, w = h * r; near.style.cssText = `width:${w}px;height:${h}px;left:${(W - w) / 2 + back.x * W}px;top:${(H - h) / 2 + back.y * H}px`; return; }
-  const w = Math.min(W, H * .75) * (back.full ? 1.5 : 1.62) * z, h = w * 88 / 63, top = back.full ? .158 : .115, end = back.full ? .545 : .47, side = back.full ? 4 : 8;
-  const mask = `linear-gradient(transparent ${top * 100}%,#000 ${top * 100 + 3}%,#000 ${end * 100 - 13}%,transparent ${end * 100}%),linear-gradient(90deg,transparent ${side}%,#000 ${side + 7}%,#000 ${93 - side}%,transparent ${100 - side}%)`;
-  near.style.cssText = `width:${w}px;height:${h}px;left:${(W - w) / 2 + back.x * W}px;top:${58 - top * h + back.y * H}px;-webkit-mask-image:${mask};mask-image:${mask};-webkit-mask-composite:source-in;mask-composite:intersect`;
+  const head = 68, w = Math.min(W, (H - head) * 63 / 88) * z, h = w * 88 / 63; // the whole card, as wide as the screen
+  near.style.cssText = `width:${w}px;height:${h}px;left:${(W - w) / 2 + back.x * W}px;top:${head + back.y * H}px;border-radius:${w * .045}px`;
 }
 addEventListener("resize", () => paintBack());
 function setBack(b) { const old = back; back = b; try { b ? localStorage.setItem("dex-back", JSON.stringify(b)) : localStorage.removeItem("dex-back"); } catch { back = old; toast("There isn't enough room on this device for that picture"); return false; } paintBack(); render(); return true; }
@@ -1947,8 +1945,8 @@ function pickBack() {
   $("#back-q").oninput = fill; fill();
 }
 async function useBack(id) {
-  const c = backCards().find((x) => x.ref === id); if (!c) return; dlg.close(); const kinds = window.PACKS ? vcKinds() : new Map();
-  setBack({ id, name: c.name, img: c.img.replace("/low.webp", "/high.webp").replace("_200w.jpg", "_in_1000x1000.jpg"), full: FULL.includes(kinds.get(id) || kinds.get(rawId(id)) || "c"), x: 0, y: 0, z: 1, strong: .32 }); adjustBack();
+  const c = backCards().find((x) => x.ref === id); if (!c) return; dlg.close();
+  setBack({ id, name: c.name, img: c.img.replace("/low.webp", "/high.webp").replace("_200w.jpg", "_in_1000x1000.jpg"), x: 0, y: 0, z: 1, strong: .32 }); adjustBack();
   try { const by = (await json(`${API}/cards/${encodeURIComponent(rawId(id))}`)).illustrator; if (by && back?.id === id) { setBack({ ...back, by: String(by).slice(0, 60) }); if ($("#back-by")) $("#back-by").textContent = `Painted by ${by}`; } } catch {}
 }
 async function useBackPhoto(file) {
@@ -1973,7 +1971,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-
    Seasons with a "list" play inside the app from Pokemon's official YouTube channel (watch.html). The rest get a link to look up where they're on. */
 let reels = null, films = false;
 const findFilm = (name) => "https://www.google.com/search?q=" + encodeURIComponent("where to watch " + (/pok.mon/i.test(name) ? name : "Pokémon " + name));
-const onPlayer = (x) => "https://www.bbc.co.uk/iplayer/search?q=" + encodeURIComponent("Pokémon " + x.name.replace(/^(DP|BW) /, ""));
+const onPlayer = (x) => "https://www.bbc.co.uk/iplayer/search?q=" + encodeURIComponent("Pokémon " + (x.show || x.name));
 function reelLinks(x) { // the big button first, then anywhere else it's on
   const net = /^https:\/\/www\.netflix\.com\//.test(x.netflix || "") ? [["Netflix", x.netflix]] : [], play = [["iPlayer", onPlayer(x)]];
   return films ? [...net, ["Find it", findFilm(x.name)]] : x.list ? [...(x.iplayer ? play : []), ...net] : net.length ? net : play;

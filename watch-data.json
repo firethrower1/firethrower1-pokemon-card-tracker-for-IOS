@@ -62,106 +62,126 @@
    "name": "Diamond and Pearl",
    "note": "Season 10",
    "list": "PLJCkfNkMHldU",
-   "iplayer": true
+   "iplayer": true,
+   "show": "Diamond and Pearl"
   },
   {
    "id": "s11",
    "name": "DP Battle Dimension",
    "note": "Season 11",
    "list": "PLcVo6_-BE45A",
-   "iplayer": true
+   "iplayer": true,
+   "show": "Diamond and Pearl"
   },
   {
    "id": "s12",
    "name": "DP Galactic Battles",
    "note": "Season 12",
    "list": "PLM8e2fVSXCbM",
-   "iplayer": true
+   "iplayer": true,
+   "show": "Diamond and Pearl"
   },
   {
    "id": "s13",
    "name": "DP Sinnoh League Victors",
-   "note": "Season 13"
+   "note": "Season 13",
+   "show": "Diamond and Pearl"
   },
   {
    "id": "s14",
    "name": "Black & White",
-   "note": "Season 14"
+   "note": "Season 14",
+   "show": "Black and White"
   },
   {
    "id": "s15",
    "name": "BW Rival Destinies",
-   "note": "Season 15"
+   "note": "Season 15",
+   "show": "Black and White"
   },
   {
    "id": "s16",
    "name": "BW Adventures in Unova and Beyond",
-   "note": "Season 16"
+   "note": "Season 16",
+   "show": "Black and White"
   },
   {
    "id": "s17",
    "name": "XY",
-   "note": "Season 17"
+   "note": "Season 17",
+   "show": "XY"
   },
   {
    "id": "s18",
    "name": "XY Kalos Quest",
-   "note": "Season 18"
+   "note": "Season 18",
+   "show": "XY"
   },
   {
    "id": "s19",
    "name": "XYZ",
-   "note": "Season 19"
+   "note": "Season 19",
+   "show": "XY"
   },
   {
    "id": "s20",
    "name": "Sun & Moon",
-   "note": "Season 20"
+   "note": "Season 20",
+   "show": "Sun and Moon"
   },
   {
    "id": "s21",
    "name": "Sun & Moon Ultra Adventures",
-   "note": "Season 21"
+   "note": "Season 21",
+   "show": "Sun and Moon"
   },
   {
    "id": "s22",
    "name": "Sun & Moon Ultra Legends",
-   "note": "Season 22"
+   "note": "Season 22",
+   "show": "Sun and Moon"
   },
   {
    "id": "s23",
    "name": "Journeys",
-   "note": "Season 23"
+   "note": "Season 23",
+   "show": "Journeys"
   },
   {
    "id": "s24",
    "name": "Master Journeys",
-   "note": "Season 24"
+   "note": "Season 24",
+   "show": "Journeys"
   },
   {
    "id": "s25",
    "name": "Ultimate Journeys",
-   "note": "Season 25"
+   "note": "Season 25",
+   "show": "Journeys"
   },
   {
    "id": "s26",
    "name": "Aim to Be a Pokémon Master",
-   "note": "Ash's last episodes"
+   "note": "Ash's last episodes",
+   "show": "Journeys"
   },
   {
    "id": "h1",
    "name": "Horizons",
-   "note": "Liko and Roy, season 1"
+   "note": "Liko and Roy, season 1",
+   "show": "Horizons"
   },
   {
    "id": "h2",
    "name": "Horizons: The Search for Laqua",
-   "note": "Liko and Roy, season 2"
+   "note": "Liko and Roy, season 2",
+   "show": "Horizons"
   },
   {
    "id": "h3",
    "name": "Horizons: Rising Hope",
-   "note": "Liko and Roy, season 3"
+   "note": "Liko and Roy, season 3",
+   "show": "Horizons"
   },
   {
    "id": "x1",

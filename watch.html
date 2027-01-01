@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0e1424"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Watch Pokémon</title>
+<style>
+@font-face{font-family:Rubik;src:url(font/rubik.woff2) format("woff2");font-weight:300 900}
+*{box-sizing:border-box}body{margin:0;background:#0e1424;color:#eef1ff;font:16px/1.45 Rubik,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(20px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+main{max-width:900px;margin:auto}header{display:flex;align-items:center;gap:12px;padding:12px 16px}header h1{font-size:20px;margin:0;line-height:1.2}body.app header{display:none}
+#box{aspect-ratio:16/9;background:#000;position:relative}#box iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.in{padding:16px}h2{font-size:18px;margin:0 0 2px;line-height:1.3}p{margin:0;color:#a9b1d0}
+button,a.b{font:600 16px Rubik,system-ui,sans-serif;color:inherit;background:#232c49;border:0;border-radius:14px;min-height:50px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.4}button:focus-visible,a:focus-visible{outline:3px solid #9aa8ff;outline-offset:2px}.row{display:flex;gap:10px;margin:16px 0}.row>*{flex:1}
+#all{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px;margin-top:10px}#all button{padding:0}#all [aria-current]{background:#9aa8ff;color:#0e1424}
+</style></head><body><main>
+<header><a class="b" id="back" href="index.html#watch">Back</a><h1 id="show"></h1></header>
+<div id="box"><div id="player"></div></div>
+<div class="in"><h2 id="title" role="status">Getting the episodes…</h2><p id="where"></p>
+<div class="row"><button id="prev" disabled>Previous</button><button id="next" disabled>Next</button></div>
+<h2>Episodes</h2><p>It remembers where you got to on this device.</p><div id="all"></div>
+<p style="margin-top:20px">These are Pokémon's own free episodes, played by YouTube. <a id="yt" style="color:#9aa8ff" target="_blank" rel="noopener">Open on YouTube</a></p></div></main>
+<script>
+"use strict";
+// Plays one season from Pokemon's official YouTube channel, with YouTube's own player. Nothing is copied here.
+const $ = (s) => document.querySelector(s), [id, app] = location.hash.slice(1).split(","); if (app) document.body.className = "app";
+const KEY = "watch-" + id, old = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+let p, drawn = 0, list = "";
+const index = () => Math.max(0, p?.getPlaylistIndex?.() ?? 0), many = () => p?.getPlaylist?.()?.length || 0;
+function keep() { if (!p?.getCurrentTime || p.getPlayerState() === 5) return; try { localStorage.setItem(KEY, JSON.stringify({ i: index(), t: Math.floor(p.getCurrentTime()) })); } catch {} }
+function draw() {
+  const n = many(), i = index(); if (!n) return;
+  const t = String(p.getVideoData?.().title || "").split("|")[0].trim();
+  $("#title").textContent = t || "Episode " + (i + 1); $("#where").textContent = `Episode ${i + 1} of ${n}`; $("#prev").disabled = i < 1; $("#next").disabled = i >= n - 1;
+  if (drawn !== n) { drawn = n; $("#all").replaceChildren(...Array.from({ length: n }, (_, k) => { const b = document.createElement("button"); b.textContent = k + 1; b.ariaLabel = "Episode " + (k + 1); b.onclick = () => { p.playVideoAt(k); scrollTo(0, 0); }; return b; })); }
+  [...$("#all").children].forEach((b, k) => (k === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+}
+function problem(text) { $("#title").textContent = text; }
+globalThis.onYouTubeIframeAPIReady = () => {
+  p = new YT.Player("player", { host: "https://www.youtube-nocookie.com", playerVars: { playsinline: 1, rel: 0, origin: location.origin }, events: {
+    onReady() { p.cuePlaylist({ listType: "playlist", list, index: old.i || 0, startSeconds: old.t || 0 }); },
+    onStateChange() { draw(); keep(); },
+    onError(e) { problem(e.data === 101 || e.data === 150 ? "This one only plays on YouTube. Use the link below." : "This episode won't play. Try another one."); },
+  } });
+};
+$("#prev").onclick = () => p.previousVideo(); $("#next").onclick = () => p.nextVideo();
+setInterval(() => { draw(); keep(); }, 4000); addEventListener("pagehide", keep);
+fetch("watch-data.json").then((r) => r.json()).then((d) => {
+  const s = d.shows.find((x) => x.id === id && x.list); if (!s) return problem("That one isn't here. Go back and pick another.");
+  list = s.list; $("#show").textContent = document.title = s.name; $("#yt").href = "https://www.youtube.com/playlist?list=" + list;
+  const j = document.createElement("script"); j.src = "https://www.youtube.com/iframe_api"; j.onerror = () => problem("Couldn't reach YouTube. Check your internet, or it may be blocked on this device."); document.head.append(j);
+}).catch(() => problem("Couldn't connect. Check your internet and try again."));
+</script></body></html>

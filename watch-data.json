@@ -1,0 +1,300 @@
+{
+ "shows": [
+  {
+   "id": "s1",
+   "name": "Indigo League",
+   "note": "Season 1",
+   "list": "PLRcHmntfmJ8CnSmj4C284-a1euH518aQa"
+  },
+  {
+   "id": "s2",
+   "name": "Adventures in the Orange Islands",
+   "note": "Season 2",
+   "list": "PLRcHmntfmJ8AtnKq7EHNIQBUNTs85bqwS"
+  },
+  {
+   "id": "s3",
+   "name": "The Johto Journeys",
+   "note": "Season 3",
+   "list": "PLRcHmntfmJ8DB8wgMrUZwf3JGkLM17yeL"
+  },
+  {
+   "id": "s4",
+   "name": "Johto League Champions",
+   "note": "Season 4",
+   "list": "PLRcHmntfmJ8A7vV0RYnAu0farLTV_T1i2"
+  },
+  {
+   "id": "s5",
+   "name": "Master Quest",
+   "note": "Season 5",
+   "list": "PLRcHmntfmJ8BNWmL3MICuc1Oh5Mxf2qEh"
+  },
+  {
+   "id": "s6",
+   "name": "Advanced",
+   "note": "Season 6",
+   "list": "PLRcHmntfmJ8AYULKvzhleQPgPRinNDpc0"
+  },
+  {
+   "id": "s7",
+   "name": "Advanced Challenge",
+   "note": "Season 7",
+   "list": "PLRcHmntfmJ8BWeT4kzalbhx1r43bJv7pI"
+  },
+  {
+   "id": "s8",
+   "name": "Advanced Battle",
+   "note": "Season 8",
+   "list": "PLRcHmntfmJ8BdccTC3w86qIBdUjNDfPGV"
+  },
+  {
+   "id": "s9",
+   "name": "Battle Frontier",
+   "note": "Season 9",
+   "list": "PLRcHmntfmJ8DzeYoWwk7RsAbl2w-sg0zR"
+  },
+  {
+   "id": "s10",
+   "name": "Diamond and Pearl",
+   "note": "Season 10",
+   "list": "PLJCkfNkMHldU"
+  },
+  {
+   "id": "s11",
+   "name": "DP Battle Dimension",
+   "note": "Season 11",
+   "list": "PLcVo6_-BE45A"
+  },
+  {
+   "id": "s12",
+   "name": "DP Galactic Battles",
+   "note": "Season 12",
+   "list": "PLM8e2fVSXCbM"
+  },
+  {
+   "id": "s13",
+   "name": "DP Sinnoh League Victors",
+   "note": "Season 13"
+  },
+  {
+   "id": "s14",
+   "name": "Black & White",
+   "note": "Season 14"
+  },
+  {
+   "id": "s15",
+   "name": "BW Rival Destinies",
+   "note": "Season 15"
+  },
+  {
+   "id": "s16",
+   "name": "BW Adventures in Unova and Beyond",
+   "note": "Season 16"
+  },
+  {
+   "id": "s17",
+   "name": "XY",
+   "note": "Season 17"
+  },
+  {
+   "id": "s18",
+   "name": "XY Kalos Quest",
+   "note": "Season 18"
+  },
+  {
+   "id": "s19",
+   "name": "XYZ",
+   "note": "Season 19"
+  },
+  {
+   "id": "s20",
+   "name": "Sun & Moon",
+   "note": "Season 20"
+  },
+  {
+   "id": "s21",
+   "name": "Sun & Moon Ultra Adventures",
+   "note": "Season 21"
+  },
+  {
+   "id": "s22",
+   "name": "Sun & Moon Ultra Legends",
+   "note": "Season 22"
+  },
+  {
+   "id": "s23",
+   "name": "Journeys",
+   "note": "Season 23"
+  },
+  {
+   "id": "s24",
+   "name": "Master Journeys",
+   "note": "Season 24"
+  },
+  {
+   "id": "s25",
+   "name": "Ultimate Journeys",
+   "note": "Season 25"
+  },
+  {
+   "id": "s26",
+   "name": "Aim to Be a Pokémon Master",
+   "note": "Ash's last episodes"
+  },
+  {
+   "id": "h1",
+   "name": "Horizons",
+   "note": "Liko and Roy, season 1"
+  },
+  {
+   "id": "h2",
+   "name": "Horizons: The Search for Laqua",
+   "note": "Liko and Roy, season 2"
+  },
+  {
+   "id": "h3",
+   "name": "Horizons: Rising Hope",
+   "note": "Liko and Roy, season 3"
+  },
+  {
+   "id": "x1",
+   "name": "Evolutions",
+   "note": "8 short episodes",
+   "list": "PLQWzKIaERirwN5po6LduiSLm8qc7GtuAl"
+  },
+  {
+   "id": "x2",
+   "name": "Generations",
+   "note": "Short episodes",
+   "list": "PLQWzKIaERirwv9M89dxN3bNLY0PyuChOU"
+  }
+ ],
+ "films": [
+  {
+   "id": "f1",
+   "name": "Pokémon: The First Movie",
+   "note": "1998"
+  },
+  {
+   "id": "f2",
+   "name": "Pokémon: The Movie 2000",
+   "note": "1999"
+  },
+  {
+   "id": "f3",
+   "name": "Pokémon 3: The Movie",
+   "note": "2000"
+  },
+  {
+   "id": "f4",
+   "name": "Pokémon 4Ever",
+   "note": "2001"
+  },
+  {
+   "id": "f5",
+   "name": "Pokémon Heroes",
+   "note": "2002"
+  },
+  {
+   "id": "f6",
+   "name": "Jirachi: Wish Maker",
+   "note": "2003"
+  },
+  {
+   "id": "f7",
+   "name": "Destiny Deoxys",
+   "note": "2004"
+  },
+  {
+   "id": "f8",
+   "name": "Lucario and the Mystery of Mew",
+   "note": "2005"
+  },
+  {
+   "id": "f9",
+   "name": "Pokémon Ranger and the Temple of the Sea",
+   "note": "2006"
+  },
+  {
+   "id": "f10",
+   "name": "The Rise of Darkrai",
+   "note": "2007"
+  },
+  {
+   "id": "f11",
+   "name": "Giratina and the Sky Warrior",
+   "note": "2008"
+  },
+  {
+   "id": "f12",
+   "name": "Arceus and the Jewel of Life",
+   "note": "2009"
+  },
+  {
+   "id": "f13",
+   "name": "Zoroark: Master of Illusions",
+   "note": "2010"
+  },
+  {
+   "id": "f14",
+   "name": "Black: Victini and Reshiram",
+   "note": "2011"
+  },
+  {
+   "id": "f15",
+   "name": "White: Victini and Zekrom",
+   "note": "2011"
+  },
+  {
+   "id": "f16",
+   "name": "Kyurem vs. the Sword of Justice",
+   "note": "2012"
+  },
+  {
+   "id": "f17",
+   "name": "Genesect and the Legend Awakened",
+   "note": "2013"
+  },
+  {
+   "id": "f18",
+   "name": "Diancie and the Cocoon of Destruction",
+   "note": "2014"
+  },
+  {
+   "id": "f19",
+   "name": "Hoopa and the Clash of Ages",
+   "note": "2015"
+  },
+  {
+   "id": "f20",
+   "name": "Volcanion and the Mechanical Marvel",
+   "note": "2016"
+  },
+  {
+   "id": "f21",
+   "name": "I Choose You!",
+   "note": "2017"
+  },
+  {
+   "id": "f22",
+   "name": "The Power of Us",
+   "note": "2018"
+  },
+  {
+   "id": "f23",
+   "name": "Mewtwo Strikes Back: Evolution",
+   "note": "2019"
+  },
+  {
+   "id": "f24",
+   "name": "Secrets of the Jungle",
+   "note": "2020"
+  },
+  {
+   "id": "f25",
+   "name": "The Arceus Chronicles",
+   "note": "2022"
+  }
+ ]
+}
